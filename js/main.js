@@ -1,6 +1,9 @@
 import { sb, S, D, savePref, myUnit, myTeam, approved, byId, loadAll, loadProfile, expTxt, bridgeUnits } from "./store.js";
 import { viewAuth, viewApply, viewPending } from "./views-public.js";
 import { viewApp, vCandidates, F } from "./views-app.js";
+import { M, newDraft, longTxt } from "./views-meet.js";
+import { meetClick, meetDraftInput, submitMeeting } from "./meet-actions.js";
+import { nextBridgeMeeting, finalSlot } from "./store.js";
 
 const root = document.getElementById("app");
 let authMode = "login", authMsg = "", applied = false, sheet = null, firstPaint = true;
@@ -48,11 +51,12 @@ window.addEventListener("hashchange", () => { applied = false; render(); });
 
 // ---------- olaylar ----------
 document.addEventListener("click", async e => {
-  if (e.target.classList?.contains("scrim")) { sheet = null; render(); return; }
+  if (e.target.classList?.contains("scrim")) { sheet = null; M.open = false; render(); return; }
   const t = e.target.closest("button,a,[data-unit]");
   if (!t) return;
   const d = t.dataset;
   try {
+    if (approved() && await meetClick(d, toast)) { render(); return; }
     if (d.close !== undefined) { sheet = null; render(); }
     else if (d.auth) { authMode = d.auth; authMsg = ""; render(); }
     else if (d.nav === "logout") { await sb.auth.signOut(); location.hash = ""; }
@@ -62,6 +66,8 @@ document.addEventListener("click", async e => {
     else if (d.tab) { S.tab = d.tab; render(); }
     else if (d.seg) { S[d.seg] = d.v; render(); }
     else if (d.unit && approved()) { S.unit = d.unit; render(); }
+    else if (d.goto === "toplanti") { e.preventDefault(); S.tab = "toplanti"; render(); }
+    else if (d.goto === "toplanti-yeni") { e.preventDefault(); S.tab = "toplanti"; M.draft = M.draft || newDraft(); M.open = true; render(); }
     else if (d.goto === "potansiyel") { e.preventDefault(); F.pot = true; S.tab = "ogretmenler"; render(); }
     else if (d.cand) { sheet = d.cand; render(); }
     else if (d.match) await toggleMatch(d.project, d.match);
@@ -81,12 +87,13 @@ document.addEventListener("click", async e => {
 
 document.addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target.dataset?.unit) { e.preventDefault(); e.target.click(); }
-  if (e.key === "Escape" && sheet) { sheet = null; render(); }
+  if (e.key === "Escape" && (sheet || M.open)) { sheet = null; M.open = false; render(); }
 });
 
 document.addEventListener("change", async e => {
   const t = e.target;
   try {
+    if (t.dataset.draft) { if (meetDraftInput(t)) render(); return; }
     if (t.id === "unit") { S.unit = t.value; render(); }
     else if (t.id === "brans") { F.brans = t.value; render(); }
     else if (t.id === "pot") { F.pot = t.checked; render(); }
@@ -103,7 +110,10 @@ document.addEventListener("change", async e => {
   } catch (err) { fail(err); }
 });
 
-document.addEventListener("input", e => { if (e.target.id === "q") { F.q = e.target.value; render(); } });
+document.addEventListener("input", e => {
+  if (e.target.dataset.draft) { meetDraftInput(e.target); return; }
+  if (e.target.id === "q") { F.q = e.target.value; render(); }
+});
 
 document.addEventListener("submit", async e => {
   e.preventDefault();
@@ -113,6 +123,7 @@ document.addEventListener("submit", async e => {
   try {
     if (form.id === "authForm") await submitAuth(form.dataset.mode, f);
     else if (form.id === "applyForm") await submitApply(f);
+    else if (form.id === "meetForm") { await submitMeeting(); toast("Oylama başlatıldı. Temsilciler artık saat seçebilir"); render(); }
   } catch (err) { fail(err); }
   finally { if (btn.isConnected) btn.disabled = false; }
 });
@@ -181,7 +192,8 @@ async function toggleMatch(pid, id) {
 function teamText() {
   const u = myUnit(), team = myTeam();
   const part = k => team.filter(p => p.kademe === k).map((p, i) => `${i + 1}. ${p.ad} – ${p.okul} (${p.ilce})${p.tur === "kurucu" ? " [kurucu]" : ""}`).join("\n") || "-";
-  const when = D.profile.toplanti ? new Date(D.profile.toplanti).toLocaleString("tr-TR", { dateStyle: "long", timeStyle: "short" }) : "belirlenecek";
+  const nm = u.bridge !== null ? nextBridgeMeeting(u.bridge) : null;
+  const when = nm ? longTxt(finalSlot(nm).starts_at) : "belirlenecek";
   return `*${u.key} Mentör Ekibi*\nKöprü: ${bridgeUnits(u).map(b => b.key).join(" + ")}\nToplantı: ${when}\n\n*Ortaokul*\n${part("Ortaokul")}\n\n*Lise*\n${part("Lise")}`;
 }
 async function copyTeam() {

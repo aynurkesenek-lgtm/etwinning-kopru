@@ -10,7 +10,7 @@ export const S = Object.assign({
 export const savePref = () => localStorage.setItem(PREF, JSON.stringify(
   { unit: S.unit, kademe: S.kademe, kapsam: S.kapsam, tab: S.tab, showTel: S.showTel }));
 
-export const D = { session: null, profile: null, people: [], matches: [], team: [], profiles: [], loaded: false };
+export const D = { session: null, profile: null, people: [], matches: [], team: [], profiles: [], meetings: [], slots: [], votes: [], loaded: false };
 
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -78,11 +78,35 @@ export async function loadProfile() {
 }
 
 export async function loadAll() {
-  const [people, matches, team, profiles] = await Promise.all([
+  const [people, matches, team, profiles, meetings, slots, votes] = await Promise.all([
     all(sb.from("people").select("*").order("ad")),
     all(sb.from("matches").select("*")),
     all(sb.from("team").select("*")),
     all(sb.from("profiles").select("user_id,email,ad,birim,rol,toplanti,created_at").order("created_at")),
+    all(sb.from("meetings").select("*").order("created_at", { ascending: false })),
+    all(sb.from("meeting_slots").select("*").order("starts_at")),
+    all(sb.from("meeting_votes").select("*")),
   ]);
-  Object.assign(D, { people, matches, team, profiles, loaded: true });
+  Object.assign(D, { people, matches, team, profiles, meetings, slots, votes, loaded: true });
+}
+
+// ---------- toplantılar ----------
+export const activeReps = () => D.profiles.filter(p => ["temsilci", "yonetici"].includes(p.rol));
+export function bridgeReps(bridge) {
+  if (bridge === null || bridge === undefined) return activeReps();
+  const keys = BRIDGES[bridge].map(unitName);
+  return activeReps().filter(p => keys.includes(p.birim));
+}
+export const slotsOf = mid => D.slots.filter(x => x.meeting_id === mid).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+export const voteOf = (sid, uid) => D.votes.find(v => v.slot_id === sid && v.user_id === uid)?.answer || null;
+export function slotScore(sid) {
+  const v = D.votes.filter(x => x.slot_id === sid);
+  const evet = v.filter(x => x.answer === "evet").length, belki = v.filter(x => x.answer === "belki").length;
+  return { evet, belki, hayir: v.length - evet - belki, score: evet * 2 + belki };
+}
+export function finalSlot(m) { return m.final_slot ? D.slots.find(x => x.id === m.final_slot) : null; }
+export function nextBridgeMeeting(bridge) {
+  const now = new Date().toISOString();
+  return D.meetings.filter(m => m.bridge === bridge && finalSlot(m) && finalSlot(m).starts_at >= now)
+    .sort((a, b) => finalSlot(a).starts_at.localeCompare(finalSlot(b).starts_at))[0] || null;
 }

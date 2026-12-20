@@ -5,6 +5,7 @@ import {
 } from "./store.js";
 import { renderMap, mapLegend } from "./map.js";
 import { brand } from "./views-public.js";
+import { vMeetings, meetingStatus } from "./views-meet.js";
 
 const tel = t => !t ? `<span class="muted">yok</span>` : S.showTel ? `<a class="tel" href="tel:${esc(t)}">${esc(t)}</a>` : `<span class="muted">gizli</span>`;
 const lineColor = p => { const u = unitOf(p); return u && u.bridge !== null ? LINE_COLORS[u.bridge] : "#8A93A8"; };
@@ -17,9 +18,10 @@ export function viewApp() {
   const tabs = [["projeler", "Projeler", founders().filter(p => kademeOk(p) && inScope(p)).length],
     ["ogretmenler", "Öğretmenler", teachers().filter(p => kademeOk(p) && inScope(p)).length],
     ["ekip", "Mentör ekibim", myTeam().length],
+    ["toplanti", "Toplantılar", D.meetings.filter(m => m.bridge === u.bridge || m.bridge === null).length],
     ["basvurular", "Başvurular", pending().length]];
   if (isAdmin()) tabs.push(["yonetim", "Temsilciler", D.profiles.filter(p => p.rol === "beklemede").length]);
-  const view = { projeler: vProjects, ogretmenler: vTeachers, ekip: vTeam, basvurular: vApplications, yonetim: vAdmin }[S.tab] || vProjects;
+  const view = { projeler: vProjects, ogretmenler: vTeachers, ekip: vTeam, basvurular: vApplications, yonetim: vAdmin, toplanti: vMeetings }[S.tab] || vProjects;
   return `<div class="app">
     <header class="topbar">${brand()}
       <div class="who"><span>${esc(D.profile.ad || D.profile.email)}${isAdmin() ? ` <em class="role">yönetici</em>` : ""}</span>
@@ -53,6 +55,7 @@ function hero(u) {
           .filter(x => (x.il === "Ankara") === (g === "Ankara")).map(x => `<option ${x.key === u.key ? "selected" : ""}>${esc(x.key)}</option>`).join("")}</optgroup>`).join("")}</select></label>
       ${u.bridge !== null ? `<p class="route">${bu.map(b => `<span class="${b.key === u.key ? "here" : ""}">${esc(b.key)}</span>`).join(`<i aria-hidden="true"></i>`)}</p>` : ""}
       <p class="summary">${summary}</p>
+      ${meetingStatus(u)}
     </div>
     <div class="hero-map"><div class="map-wrap">${renderMap({ selected: u.key })}</div>${mapLegend()}</div>
   </section>`;
@@ -133,12 +136,10 @@ function vTeam() {
       : `<p class="muted">Projeler ya da Öğretmenler sekmesinden ${k.toLocaleLowerCase("tr")} öğretmeni ekleyin.</p>`}</section>`; };
   const mates = D.profiles.filter(p => ["temsilci", "yonetici"].includes(p.rol) && p.user_id !== D.session.user.id
     && bridgeUnits(u).some(b => b.key === p.birim));
-  const meet = D.profile.toplanti ? new Date(D.profile.toplanti) : null;
-  const local = meet ? new Date(meet.getTime() - meet.getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "";
   return `<div class="team-top">
       <div><h2>Mentör ekibiniz</h2><p class="hint">Ortaokul ve lise kademesinden ekibinizi kurun, köprü ilçelerinizle ortak bir toplantı yapın.
       Öncelik listelerdeki öğretmenlerdedir.</p></div>
-      <div class="meet"><label>Toplantı zamanı<input type="datetime-local" id="meeting" value="${local}"></label></div>
+      <div class="meet">${meetingStatus(u)}</div>
     </div>
     <div class="tools"><button class="btn primary sm" data-act="copy" ${team.length ? "" : "disabled"}>WhatsApp için kopyala</button>
       <button class="btn ghost sm" data-act="csv" ${team.length ? "" : "disabled"}>Excel'e indir</button>
@@ -147,7 +148,7 @@ function vTeam() {
     ${u.bridge !== null ? `<section class="mates"><h3>Köprüdeki diğer temsilciler</h3>${mates.length ? `<ul>${mates.map(p => {
       const n = D.team.filter(t => t.owner === p.user_id).length;
       return `<li><strong>${esc(p.ad || p.email)}</strong><span class="muted">${esc(p.birim || "")}</span><span>${n} kişilik ekip</span>
-        <span>${p.toplanti ? new Date(p.toplanti).toLocaleString("tr-TR", { dateStyle: "medium", timeStyle: "short" }) : "toplantı tarihi yok"}</span></li>`; }).join("")}</ul>`
+        <span>${D.team.filter(t => t.owner === p.user_id && byId(t.person_id)?.kademe === "Lise").length} lise mentörü</span></li>`; }).join("")}</ul>`
       : `<p class="muted">Köprünüzdeki temsilciler henüz hesap açmadı. Site bağlantısını onlarla paylaşın.</p>`}</section>` : ""}`;
 }
 
