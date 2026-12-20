@@ -69,7 +69,7 @@ function vProjects() {
     const c = candidates(pr), m = matchesOf(pr.id);
     const ortak = pr.ortak && !/^hayır|henüz/i.test(pr.ortak);
     return `<article class="project" style="--c:${lineColor(pr)}">
-      <div class="p-head"><span class="chip">${pr.kademe}</span><span class="chip line">${esc(pr.ilce)}</span>
+      <div class="p-head"><span class="chip">${esc(pr.kademe)}</span><span class="chip line">${esc(pr.ilce)}</span>
         <span class="chip ${ortak ? "ok" : "warn"}">${ortak ? `Yabancı ortak: ${esc(pr.ortak.replace(/^evet,?\s*/i, "") || "var")}` : "Yabancı ortak aranıyor"}</span></div>
       <h3>${esc(pr.konu || "Konu belirtilmemiş")}</h3>
       <p class="p-meta"><strong>${esc(pr.ad)}</strong>, ${esc(pr.okul)}<br>
@@ -77,8 +77,8 @@ function vProjects() {
         ${pr.ilce_tahmin ? `<br><em>İlçe, okul adından tahmin edildi.</em>` : ""}</p>
       ${m.length ? `<p class="p-matched">Önerilen öğretmenler: ${m.map(x => esc(byId(x.person_id)?.ad || "")).join(", ")}</p>` : ""}
       <div class="p-actions">
-        <button class="btn primary sm" data-cand="${pr.id}">Öğretmen öner <span class="n">${c.length} uygun</span></button>
-        <button class="btn ghost sm" data-team="${pr.id}" aria-pressed="${inMyTeam(pr.id)}">${inMyTeam(pr.id) ? "Ekibimde" : "Ekibime ekle"}</button>
+        <button class="btn primary sm" data-cand="${esc(pr.id)}">Öğretmen öner <span class="n">${c.length} uygun</span></button>
+        <button class="btn ghost sm" data-team="${esc(pr.id)}" aria-pressed="${inMyTeam(pr.id)}">${inMyTeam(pr.id) ? "Ekibimde" : "Ekibime ekle"}</button>
       </div></article>`;
   }).join("")}</div>`;
 }
@@ -88,12 +88,12 @@ export function vCandidates(pid) {
   return `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet-head"><div><h2 id="sheetTitle">Bu projeye uygun öğretmenler</h2>
       <p class="hint">${esc((pr.konu || "").slice(0, 110))}${(pr.konu || "").length > 110 ? "…" : ""}</p>
-      <p class="hint">${pr.kademe} öğretmenleri. Önce kurucunun ilçesindekiler, sonra köprü ilçelerindekiler; deneyime göre sıralı.</p></div>
+      <p class="hint">${esc(pr.kademe)} öğretmenleri. Önce kurucunun ilçesindekiler, sonra köprü ilçelerindekiler; deneyime göre sıralı.</p></div>
       <button class="btn ghost sm" data-close>Kapat</button></div>
     ${c.length ? `<ul class="cands">${c.map(({ p, same }) => `<li>
       <div><strong>${esc(p.ad)}</strong> ${same ? `<span class="chip ok">aynı ilçe</span>` : ""}
       <span class="muted">${esc(p.ilce)}, ${esc(p.brans || "")}, ${expTxt(p.deneyim)}</span></div>
-      <div class="row">${tel(p.tel)}<button class="btn sm ${sel.includes(p.id) ? "primary" : "ghost"}" data-match="${p.id}" data-project="${pid}" aria-pressed="${sel.includes(p.id)}">${sel.includes(p.id) ? "Önerildi" : "Öner"}</button></div></li>`).join("")}</ul>`
+      <div class="row">${tel(p.tel)}<button class="btn sm ${sel.includes(p.id) ? "primary" : "ghost"}" data-match="${esc(p.id)}" data-project="${esc(pid)}" aria-pressed="${sel.includes(p.id)}">${sel.includes(p.id) ? "Önerildi" : "Öner"}</button></div></li>`).join("")}</ul>`
       : empty("Köprüde uygun öğretmen yok", "Bu kademede köprü ilçelerinden başvuru gelmemiş. Başvuru bağlantısını öğretmenlerle paylaşın.")}
   </div>`;
 }
@@ -116,9 +116,9 @@ function vTeachers() {
   ${list.length ? `<div class="table-wrap"><table><thead><tr><th>Öğretmen</th><th>Kademe</th><th>İlçe</th><th>Branş</th><th>Deneyim</th><th>Telefon</th><th><span class="sr">İşlem</span></th></tr></thead><tbody>
     ${list.map(p => `<tr><td><span class="swatch" style="--c:${lineColor(p)}"></span><strong>${esc(p.ad)}</strong><br><span class="muted">${esc(p.okul)}</span>
       ${p.deneyim >= 4 ? `<span class="chip gold">kurucu olabilir</span>` : ""}${!p.katilim ? `<span class="chip warn">şu an katılmak istemiyor</span>` : ""}</td>
-      <td>${p.kademe}</td><td>${esc(p.ilce)}${p.il !== "Ankara" ? `<br><span class="muted">${esc(p.il)}</span>` : ""}</td>
+      <td>${esc(p.kademe)}</td><td>${esc(p.ilce)}${p.il !== "Ankara" ? `<br><span class="muted">${esc(p.il)}</span>` : ""}</td>
       <td>${esc(p.brans || "")}</td><td>${expTxt(p.deneyim)}</td><td>${tel(p.tel)}</td>
-      <td><button class="btn sm ${inMyTeam(p.id) ? "primary" : "ghost"}" data-team="${p.id}" aria-pressed="${inMyTeam(p.id)}">${inMyTeam(p.id) ? "Ekibimde" : "Ekibime ekle"}</button></td></tr>`).join("")}
+      <td><button class="btn sm ${inMyTeam(p.id) ? "primary" : "ghost"}" data-team="${esc(p.id)}" aria-pressed="${inMyTeam(p.id)}">${inMyTeam(p.id) ? "Ekibimde" : "Ekibime ekle"}</button></td></tr>`).join("")}
     </tbody></table></div>` : empty("Bu filtrelerle öğretmen bulunamadı", "Arama metnini ya da kapsamı değiştirin.")}`;
 }
 
@@ -129,7 +129,7 @@ function vTeam() {
     return `<section class="team-col"><h3>${k}<span class="n">${m.length}</span></h3>${m.length ? `<ul class="members">${m.map(p => `<li>
       <span class="swatch" style="--c:${lineColor(p)}"></span><div><strong>${esc(p.ad)}</strong> ${p.tur === "kurucu" ? `<span class="chip">kurucu</span>` : ""}
       <br><span class="muted">${esc(p.okul)}, ${esc(p.ilce)}</span></div>
-      <div class="row">${tel(p.tel)}<button class="btn sm ghost" data-team="${p.id}">Çıkar</button></div></li>`).join("")}</ul>`
+      <div class="row">${tel(p.tel)}<button class="btn sm ghost" data-team="${esc(p.id)}">Çıkar</button></div></li>`).join("")}</ul>`
       : `<p class="muted">Projeler ya da Öğretmenler sekmesinden ${k.toLocaleLowerCase("tr")} öğretmeni ekleyin.</p>`}</section>`; };
   const mates = D.profiles.filter(p => ["temsilci", "yonetici"].includes(p.rol) && p.user_id !== D.session.user.id
     && bridgeUnits(u).some(b => b.key === p.birim));
@@ -157,11 +157,11 @@ function vApplications() {
   return `<div class="team-top"><div><h2>Yeni başvurular</h2><p class="hint">Başvuru formundan gelenler. Onayladığınız kişi listelere eklenir.
     Başvuru bağlantısı: <a href="#basvuru" class="copylink" data-act="copylink">${esc(location.origin + location.pathname)}#basvuru</a></p></div></div>
     ${list.length ? `<ul class="apps">${list.map(p => `<li style="--c:${lineColor(p)}">
-      <div><span class="chip">${p.kademe}</span> <span class="chip ${p.tur === "kurucu" ? "gold" : ""}">${p.tur === "kurucu" ? "Proje kurmak istiyor" : "Katılmak istiyor"}</span>
+      <div><span class="chip">${esc(p.kademe)}</span> <span class="chip ${p.tur === "kurucu" ? "gold" : ""}">${p.tur === "kurucu" ? "Proje kurmak istiyor" : "Katılmak istiyor"}</span>
       <h3>${esc(p.ad)}</h3><p class="muted">${esc(p.okul)}, ${esc(p.ilce)} / ${esc(p.il)}. ${esc(p.brans || "")}. ${expTxt(p.deneyim)}. Telefon: ${tel(p.tel)}</p>
       ${p.konu ? `<p>${esc(p.konu)}</p>` : ""}</div>
-      <div class="row"><button class="btn primary sm" data-approve="${p.id}">Onayla</button>
-      ${isAdmin() ? `<button class="btn ghost sm danger" data-delete="${p.id}">Sil</button>` : ""}</div></li>`).join("")}</ul>`
+      <div class="row"><button class="btn primary sm" data-approve="${esc(p.id)}">Onayla</button>
+      ${isAdmin() ? `<button class="btn ghost sm danger" data-delete="${esc(p.id)}">Sil</button>` : ""}</div></li>`).join("")}</ul>`
       : empty("Bekleyen başvuru yok", "Başvuru bağlantısını öğretmenlerle paylaştığınızda yeni başvurular burada görünür.")}`;
 }
 
@@ -172,7 +172,7 @@ function vAdmin() {
     <div class="table-wrap"><table><thead><tr><th>Temsilci</th><th>Temsilcilik</th><th>Kayıt</th><th>Durum</th></tr></thead><tbody>
     ${D.profiles.map(p => `<tr><td><strong>${esc(p.ad || "")}</strong><br><span class="muted">${esc(p.email)}</span></td><td>${esc(p.birim || "")}</td>
       <td>${new Date(p.created_at).toLocaleDateString("tr-TR")}</td>
-      <td>${p.user_id === D.session.user.id ? "Siz (yönetici)" : `<select data-role="${p.user_id}" aria-label="Durum">${roles.map(([v, t]) =>
+      <td>${p.user_id === D.session.user.id ? "Siz (yönetici)" : `<select data-role="${esc(p.user_id)}" aria-label="Durum">${roles.map(([v, t]) =>
         `<option value="${v}" ${p.rol === v ? "selected" : ""}>${t}</option>`).join("")}</select>`}</td></tr>`).join("")}
     </tbody></table></div>`;
 }

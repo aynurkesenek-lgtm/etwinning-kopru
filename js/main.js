@@ -191,7 +191,7 @@ async function copyTeam() {
 function downloadCsv() {
   const head = ["Ad Soyad", "Rol", "Kademe", "İl", "İlçe", "Okul", "Branş / Proje", "Deneyim", "Telefon"];
   const rows = myTeam().map(p => [p.ad, p.tur === "kurucu" ? "Kurucu" : "Öğretmen", p.kademe, p.il, p.ilce, p.okul, p.konu || p.brans, expTxt(p.deneyim), p.tel]);
-  const txt = "\ufeff" + [head, ...rows].map(r => r.map(x => `"${String(x ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+  const txt = "\ufeff" + [head, ...rows].map(r => r.map(x => { let v = String(x ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; }).join(";")).join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
   a.download = `mentor-ekibi-${myUnit().key.replace(/\s+/g, "")}.csv`; a.click();
