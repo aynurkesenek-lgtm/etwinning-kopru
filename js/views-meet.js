@@ -76,7 +76,7 @@ function meetingBlock(m) {
       <div><div class="p-head"><span class="chip line">${bridgeLabel(m.bridge)}</span>
         <span class="chip ${fin ? "ok" : "gold"}">${fin ? "Kesinleşti" : "Oylamada"}</span></div>
         <h3>${esc(m.title)}</h3>
-        <p class="muted">${esc(repName(m.created_by))} planladı. ${m.duration_min} dakika${m.place ? `. Yer: ${esc(m.place)}` : ""}</p></div>
+        <p class="muted">${esc(repName(m.created_by))} planladı. ${Number(m.duration_min) | 0} dakika${m.place ? `. Yer: ${esc(m.place)}` : ""}</p></div>
       ${owns(m) ? `<button class="btn ghost sm danger" data-meet-del="${esc(m.id)}">Toplantıyı sil</button>` : ""}
     </header>
     ${fin ? `<div class="ticket">

@@ -94,7 +94,7 @@ function inviteText(m) {
     const team = D.team.filter(t => t.owner === r.user_id).map(t => D.people.find(p => p.id === t.person_id)?.ad).filter(Boolean);
     return `• ${r.birim || ""}: ${r.ad || r.email}${team.length ? ` + ${team.join(", ")}` : ""}`;
   });
-  return [`*${m.title}*`, `📅 ${longTxt(s.starts_at)} (${m.duration_min} dk)`, m.place ? `📍 ${m.place}` : null,
+  return [`*${m.title}*`, `📅 ${longTxt(s.starts_at)} (${Number(m.duration_min) | 0} dk)`, m.place ? `📍 ${m.place}` : null,
     m.bridge !== null ? `🔗 Köprü ${m.bridge + 1}: ${BRIDGES[m.bridge].map(u => u.join(" – ")).join(" + ")}` : null,
     m.agenda ? `\n*Gündem*\n${m.agenda}` : null, lines.length ? `\n*Temsilciler ve mentör ekipleri*\n${lines.join("\n")}` : null]
     .filter(Boolean).join("\n");
