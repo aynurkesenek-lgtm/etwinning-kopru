@@ -1,0 +1,202 @@
+import { sb, S, D, savePref, myUnit, myTeam, approved, byId, loadAll, loadProfile, expTxt, bridgeUnits } from "./store.js";
+import { viewAuth, viewApply, viewPending } from "./views-public.js";
+import { viewApp, vCandidates, F } from "./views-app.js";
+
+const root = document.getElementById("app");
+let authMode = "login", authMsg = "", applied = false, sheet = null, firstPaint = true;
+
+function toast(msg, bad = false) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = "toast on" + (bad ? " bad" : "");
+  clearTimeout(t._t); t._t = setTimeout(() => t.className = "toast", 2600);
+}
+const fail = e => { console.error(e); toast(e?.message?.includes("Failed to fetch") ? "Bağlantı kurulamadı. İnternetinizi kontrol edin." : "İşlem yapılamadı: " + (e?.message || e), true); };
+
+function render() {
+  const keepFocus = document.activeElement?.id;
+  const pos = document.activeElement?.selectionStart;
+  if (location.hash === "#basvuru") root.innerHTML = viewApply(applied);
+  else if (!D.session) root.innerHTML = viewAuth(authMode, authMsg);
+  else if (!approved()) root.innerHTML = viewPending();
+  else if (!D.loaded) root.innerHTML = `<div class="loading" role="status">Hatlar yükleniyor…</div>`;
+  else {
+    root.innerHTML = viewApp() + (sheet ? `<div class="scrim" data-close>${vCandidates(sheet)}</div>` : "");
+  }
+  document.body.classList.toggle("animate", firstPaint && D.loaded);
+  if (D.loaded) firstPaint = false;
+  if (keepFocus && document.getElementById(keepFocus)) {
+    const el = document.getElementById(keepFocus); el.focus();
+    if (pos != null && el.setSelectionRange) try { el.setSelectionRange(pos, pos); } catch { /* bazı alanlar desteklemez */ }
+  }
+  savePref();
+}
+
+async function refresh() {
+  await loadProfile();
+  if (approved()) { try { await loadAll(); } catch (e) { fail(e); } }
+  if (!S.unit && D.profile?.birim) S.unit = D.profile.birim;
+  render();
+}
+
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === "INITIAL_SESSION") return;
+  const changed = (session?.user.id || null) !== (D.session?.user.id || null);
+  D.session = session;
+  if (changed) { D.loaded = false; setTimeout(refresh, 0); }
+});
+window.addEventListener("hashchange", () => { applied = false; render(); });
+
+// ---------- olaylar ----------
+document.addEventListener("click", async e => {
+  if (e.target.classList?.contains("scrim")) { sheet = null; render(); return; }
+  const t = e.target.closest("button,a,[data-unit]");
+  if (!t) return;
+  const d = t.dataset;
+  try {
+    if (d.close !== undefined) { sheet = null; render(); }
+    else if (d.auth) { authMode = d.auth; authMsg = ""; render(); }
+    else if (d.nav === "logout") { await sb.auth.signOut(); location.hash = ""; }
+    else if (d.nav === "reload") refresh();
+    else if (d.nav === "apply-again") { applied = false; render(); }
+    else if (d.nav === "home") { e.preventDefault(); location.hash = ""; render(); }
+    else if (d.tab) { S.tab = d.tab; render(); }
+    else if (d.seg) { S[d.seg] = d.v; render(); }
+    else if (d.unit && approved()) { S.unit = d.unit; render(); }
+    else if (d.goto === "potansiyel") { e.preventDefault(); F.pot = true; S.tab = "ogretmenler"; render(); }
+    else if (d.cand) { sheet = d.cand; render(); }
+    else if (d.match) await toggleMatch(d.project, d.match);
+    else if (d.team) await toggleTeam(d.team);
+    else if (d.approve) {
+      const { error } = await sb.from("people").update({ onayli: true }).eq("id", d.approve); if (error) throw error;
+      byId(d.approve).onayli = true; toast("Başvuru onaylandı, listelere eklendi"); render();
+    } else if (d.delete) {
+      if (!confirm("Bu başvuru kalıcı olarak silinecek. Emin misiniz?")) return;
+      const { error } = await sb.from("people").delete().eq("id", d.delete); if (error) throw error;
+      D.people = D.people.filter(p => p.id !== d.delete); toast("Başvuru silindi"); render();
+    } else if (d.act === "copy") copyTeam();
+    else if (d.act === "csv") downloadCsv();
+    else if (d.act === "copylink") { e.preventDefault(); await navigator.clipboard.writeText(t.textContent); toast("Başvuru bağlantısı kopyalandı"); }
+  } catch (err) { fail(err); }
+});
+
+document.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.dataset?.unit) { e.preventDefault(); e.target.click(); }
+  if (e.key === "Escape" && sheet) { sheet = null; render(); }
+});
+
+document.addEventListener("change", async e => {
+  const t = e.target;
+  try {
+    if (t.id === "unit") { S.unit = t.value; render(); }
+    else if (t.id === "brans") { F.brans = t.value; render(); }
+    else if (t.id === "pot") { F.pot = t.checked; render(); }
+    else if (t.id === "showTel") { S.showTel = t.checked; render(); }
+    else if (t.name === "tur" && t.form?.id === "applyForm") t.form.classList.toggle("is-founder", t.value === "kurucu");
+    else if (t.id === "meeting") {
+      const v = t.value ? new Date(t.value).toISOString() : null;
+      const { error } = await sb.from("profiles").update({ toplanti: v }).eq("user_id", D.session.user.id); if (error) throw error;
+      D.profile.toplanti = v; toast("Toplantı zamanı kaydedildi");
+    } else if (t.dataset.role) {
+      const { error } = await sb.from("profiles").update({ rol: t.value }).eq("user_id", t.dataset.role); if (error) throw error;
+      D.profiles.find(p => p.user_id === t.dataset.role).rol = t.value; toast("Durum güncellendi"); render();
+    }
+  } catch (err) { fail(err); }
+});
+
+document.addEventListener("input", e => { if (e.target.id === "q") { F.q = e.target.value; render(); } });
+
+document.addEventListener("submit", async e => {
+  e.preventDefault();
+  const form = e.target, btn = form.querySelector("[type=submit]");
+  const f = Object.fromEntries(new FormData(form).entries());
+  btn.disabled = true;
+  try {
+    if (form.id === "authForm") await submitAuth(form.dataset.mode, f);
+    else if (form.id === "applyForm") await submitApply(f);
+  } catch (err) { fail(err); }
+  finally { if (btn.isConnected) btn.disabled = false; }
+});
+
+// ---------- işlemler ----------
+async function submitAuth(mode, f) {
+  const email = f.email.trim().toLowerCase();
+  if (mode === "signup") {
+    const { data, error } = await sb.auth.signUp({ email, password: f.password, options: { data: { ad: f.ad.trim(), birim: f.birim }, emailRedirectTo: location.origin + location.pathname } });
+    if (error) throw new Error(authError(error));
+    if (!data.session) { authMode = "login"; authMsg = "Hesabınız oluşturuldu. E-postanıza gelen bağlantıyla adresinizi doğrulayıp giriş yapın."; render(); }
+  } else {
+    const { error } = await sb.auth.signInWithPassword({ email, password: f.password });
+    if (error) throw new Error(authError(error));
+  }
+}
+function authError(err) {
+  const m = err.message || "";
+  if (/invalid login/i.test(m)) return "E-posta ya da şifre hatalı.";
+  if (/already registered/i.test(m)) return "Bu e-postayla zaten bir hesap var. Giriş yapın.";
+  if (/not confirmed/i.test(m)) return "E-posta adresiniz henüz doğrulanmamış. Gelen kutunuzu kontrol edin.";
+  if (/rate limit/i.test(m)) return "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin.";
+  return m;
+}
+
+async function submitApply(f) {
+  const founder = f.tur === "kurucu";
+  const row = {
+    tur: f.tur, kademe: f.kademe, il: f.il.trim(), ilce: f.ilce.trim(), ad: f.ad.trim(), tel: f.tel.replace(/\D/g, ""),
+    okul: f.okul.trim(), brans: f.brans.trim(), deneyim: +f.deneyim, katilim: true, kaynak: "form", onayli: false,
+    ...(founder ? { konu: f.konu.trim() || null, kurucu_once: !!f.kurucu_once, ortak: f.ortak.trim() || "Hayır" } : {}),
+  };
+  if (founder && !row.konu) throw new Error("Proje konusunu yazın.");
+  if (row.tel.length === 10) row.tel = "0" + row.tel;
+  const { error } = await sb.from("people").insert(row);
+  if (error) throw error;
+  applied = true; render(); window.scrollTo({ top: 0 });
+}
+
+async function toggleTeam(id) {
+  const uid = D.session.user.id;
+  const has = D.team.some(t => t.owner === uid && t.person_id === id);
+  if (has) {
+    const { error } = await sb.from("team").delete().match({ owner: uid, person_id: id }); if (error) throw error;
+    D.team = D.team.filter(t => !(t.owner === uid && t.person_id === id)); toast("Ekipten çıkarıldı");
+  } else {
+    const { error } = await sb.from("team").insert({ owner: uid, person_id: id }); if (error) throw error;
+    D.team.push({ owner: uid, person_id: id }); toast("Mentör ekibinize eklendi");
+  }
+  render();
+}
+
+async function toggleMatch(pid, id) {
+  const has = D.matches.some(m => m.project_id === pid && m.person_id === id);
+  if (has) {
+    const { error } = await sb.from("matches").delete().match({ project_id: pid, person_id: id }); if (error) throw error;
+    D.matches = D.matches.filter(m => !(m.project_id === pid && m.person_id === id));
+  } else {
+    const row = { project_id: pid, person_id: id, by_user: D.session.user.id };
+    const { error } = await sb.from("matches").insert(row); if (error) throw error;
+    D.matches.push(row);
+  }
+  render();
+}
+
+function teamText() {
+  const u = myUnit(), team = myTeam();
+  const part = k => team.filter(p => p.kademe === k).map((p, i) => `${i + 1}. ${p.ad} – ${p.okul} (${p.ilce})${p.tur === "kurucu" ? " [kurucu]" : ""}`).join("\n") || "-";
+  const when = D.profile.toplanti ? new Date(D.profile.toplanti).toLocaleString("tr-TR", { dateStyle: "long", timeStyle: "short" }) : "belirlenecek";
+  return `*${u.key} Mentör Ekibi*\nKöprü: ${bridgeUnits(u).map(b => b.key).join(" + ")}\nToplantı: ${when}\n\n*Ortaokul*\n${part("Ortaokul")}\n\n*Lise*\n${part("Lise")}`;
+}
+async function copyTeam() {
+  try { await navigator.clipboard.writeText(teamText()); toast("Ekip listesi kopyalandı"); }
+  catch { prompt("Listeyi kopyalayın:", teamText()); }
+}
+function downloadCsv() {
+  const head = ["Ad Soyad", "Rol", "Kademe", "İl", "İlçe", "Okul", "Branş / Proje", "Deneyim", "Telefon"];
+  const rows = myTeam().map(p => [p.ad, p.tur === "kurucu" ? "Kurucu" : "Öğretmen", p.kademe, p.il, p.ilce, p.okul, p.konu || p.brans, expTxt(p.deneyim), p.tel]);
+  const txt = "\ufeff" + [head, ...rows].map(r => r.map(x => `"${String(x ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
+  a.download = `mentor-ekibi-${myUnit().key.replace(/\s+/g, "")}.csv`; a.click();
+}
+
+const { data } = await sb.auth.getSession();
+D.session = data.session;
+await refresh();
