@@ -112,7 +112,7 @@ document.addEventListener("change", async e => {
     else if (t.name === "tur" && t.form?.id === "applyForm") {
       t.form.classList.toggle("is-founder", t.value === "kurucu");
       t.form.querySelectorAll("[data-founder-required]").forEach(el => { if (t.value !== "kurucu") checkField(el); });
-    } else if (validated(t.form) && t.tagName === "SELECT") checkField(t);
+    } else if (validated(t.form) && t.tagName === "SELECT") { checkField(t); if (t.name === "il" && t.form.elements.ilce?.value) checkField(t.form.elements.ilce); }
     else if (t.id === "meeting") {
       const v = t.value ? new Date(t.value).toISOString() : null;
       const { error } = await sb.from("profiles").update({ toplanti: v }).eq("user_id", D.session.user.id); if (error) throw error;

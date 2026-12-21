@@ -1,6 +1,6 @@
 import { esc, units, D } from "./store.js";
 import { bridgeGrid } from "./map.js";
-import { THEMES, THEME_TITLE } from "./config.js";
+import { THEMES, THEME_TITLE, OTHER_CITIES } from "./config.js";
 
 export const skip = `<a class="skip" href="#icerik" data-skip>İçeriğe geç</a>`;
 export const brand = () => `<a class="brand" href="#" data-nav="home" aria-label="Destek Köprüsü ana sayfa">
@@ -54,7 +54,7 @@ export function publicShell(inner, extra = "") {
       <section class="intro">
         ${crest}
         <h1>Proje kuran öğretmenle projeye katılmak isteyen öğretmeni buluşturuyoruz.</h1>
-        <p class="lede">Ankara'daki ortaokul ve lise eTwinning destek köprüleri için ortak çalışma alanı.
+        <p class="lede">Ankara, Kırşehir ve Artvin'deki ortaokul ve lise eTwinning destek köprüleri için ortak çalışma alanı.
         Her temsilcilik, köprüdeki iki ilçeyle birlikte mentör ekibini burada kurar.</p>
         <div class="cta">
           <a href="#basvuru" class="cta-card"><b>Bir projeye katılmak istiyorum</b><span>Size uygun bir proje kurucusuyla eşleşin</span></a>
@@ -72,10 +72,13 @@ export function publicShell(inner, extra = "") {
           <li><b>Temsilci eşleştirir</b><span>Köprüdeki kurucularla deneyim ve ilçeye göre buluşturur.</span></li>
           <li><b>Mentör ekibi toplanır</b><span>Üç ilçe ortak saati oylar, toplantı takvime düşer.</span></li>
         </ol></section>
-      <section aria-labelledby="kopruT"><h2 id="kopruT" class="sec-t">Ankara'daki sekiz destek köprüsü</h2>
-        ${bridgeGrid()}</section>
+      <section aria-labelledby="kopruT"><h2 id="kopruT" class="sec-t">Destek köprüleri</h2>
+        <h3 class="sub-t">Ankara'daki sekiz köprü</h3>
+        ${bridgeGrid()}
+        <h3 class="sub-t">Köprülerde yer alan diğer iller</h3>
+        <ul class="cities">${OTHER_CITIES.map(c => `<li><b>${esc(c)}</b><span>İl temsilciliği, ortaokul ve lise</span></li>`).join("")}</ul></section>
     </div>
-    <footer class="foot"><img src="img/logo.jpg" alt="" width="36" height="36"><p>eTwinning Ankara destek köprüleri için hazırlanmıştır.</p>${esepLink()}</footer>
+    <footer class="foot"><img src="img/logo.jpg" alt="" width="36" height="36"><p>Ankara, Kırşehir ve Artvin eTwinning destek köprüleri için hazırlanmıştır.</p>${esepLink()}</footer>
   </div>`;
 }
 
@@ -113,8 +116,9 @@ export function viewApply(done = false, founder = false) {
         <label><input type="radio" name="tur" value="kurucu" ${founder ? "checked" : ""}><span>Proje kurmak</span></label></fieldset>
       <div class="two"><label>Adınız soyadınız<input name="ad" required minlength="3" autocomplete="name"></label>
       <label>Telefon<input name="tel" type="tel" required inputmode="tel" maxlength="14" placeholder="05xx xxx xx xx" autocomplete="tel"></label></div>
-      <div class="two"><label>İl<input name="il" required value="Ankara"></label>
+      <div class="two"><label>İl<input name="il" required value="Ankara" list="ilList" autocomplete="off"></label>
       <label>İlçe<input name="ilce" required list="ilceList"></label></div>
+      <datalist id="ilList">${["Ankara", ...OTHER_CITIES].map(i => `<option>${i}</option>`).join("")}</datalist>
       <datalist id="ilceList">${units().flatMap(u => u.ilceler || []).map(i => `<option>${esc(i)}</option>`).join("")}</datalist>
       <label>Okulunuz<input name="okul" required minlength="3" maxlength="160"></label>
       <div class="two"><label>Kademe<select name="kademe"><option>Ortaokul</option><option>Lise</option></select></label>
