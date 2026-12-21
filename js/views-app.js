@@ -7,6 +7,7 @@ import { brand, skip } from "./views-public.js";
 import { vMeetings, meetingStatus, longTxt, timeTxt, countdown } from "./views-meet.js";
 import { icon, avatar, expBars, board } from "./ui.js";
 import { nextBridgeMeeting, finalSlot } from "./store.js";
+import { themeName } from "./config.js";
 
 const tel = t => !t ? `<span class="muted">yok</span>` : S.showTel ? `<a class="tel" href="tel:${esc(t)}">${esc(t)}</a>` : `<span class="muted">gizli</span>`;
 // Kademe rengi: ortaokul mavi, lise turuncu (eTwinning renkleri)
@@ -141,7 +142,7 @@ function vProjects() {
         <strong>${esc(pr.ilce)}</strong><span class="s-kademe">${esc(pr.kademe)}</span>
         <span class="s-seats"><b>${c.length}</b> uygun öğretmen</span></div>
       <div class="p-body">
-      <div class="p-head"><span class="chip ${ortak ? "ok" : "warn"}">${ortak ? `Yabancı ortak: ${esc(pr.ortak.replace(/^evet,?\s*/i, "") || "var")}` : "Yabancı ortak aranıyor"}</span></div>
+      <div class="p-head"><span class="chip ${ortak ? "ok" : "warn"}">${ortak ? `Yabancı ortak: ${esc(pr.ortak.replace(/^evet,?\s*/i, "") || "var")}` : "Yabancı ortak aranıyor"}</span>${pr.tema ? `<span class="chip theme">${esc(themeName(pr.tema))}</span>` : ""}</div>
       <h3>${esc(pr.konu || "Konu belirtilmemiş")}</h3>
       <p class="p-meta"><strong>${esc(pr.ad)}</strong>, ${esc(pr.okul)}<br>
         ${expTxt(pr.deneyim)}, ${pr.kurucu_once ? "daha önce proje kurdu" : "ilk kez proje kuruyor"}. Telefon: ${tel(pr.tel)}
@@ -225,7 +226,7 @@ function vApplications() {
   const list = pending().sort((a, b) => b.created_at.localeCompare(a.created_at));
   return `<div class="team-top"><div><p class="hint">Başvuru bağlantısı: <a href="#basvuru" class="copylink" data-act="copylink">${esc(location.origin + location.pathname)}#basvuru</a></p></div></div>
     ${list.length ? `<ul class="apps">${list.map(p => `<li style="--c:${lineColor(p)}">
-      <div><span class="chip">${esc(p.kademe)}</span> <span class="chip ${p.tur === "kurucu" ? "gold" : ""}">${p.tur === "kurucu" ? "Proje kurmak istiyor" : "Katılmak istiyor"}</span>
+      <div><span class="chip">${esc(p.kademe)}</span> <span class="chip ${p.tur === "kurucu" ? "gold" : ""}">${p.tur === "kurucu" ? "Proje kurmak istiyor" : "Katılmak istiyor"}</span>${p.tema ? ` <span class="chip theme">${esc(themeName(p.tema))}</span>` : ""}
       <h3>${esc(p.ad)}</h3><p class="muted">${esc(p.okul)}, ${esc(p.ilce)} / ${esc(p.il)}. ${esc(p.brans || "")}. ${expTxt(p.deneyim)}. Telefon: ${tel(p.tel)}</p>
       ${p.konu ? `<p>${esc(p.konu)}</p>` : ""}</div>
       <div class="row"><button class="btn primary sm" data-approve="${esc(p.id)}">Onayla</button>

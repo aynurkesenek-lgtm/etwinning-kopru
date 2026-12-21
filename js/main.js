@@ -4,9 +4,11 @@ import { viewApp, vCandidates, F } from "./views-app.js";
 import { M, newDraft, longTxt } from "./views-meet.js";
 import { meetClick, meetDraftInput, submitMeeting } from "./meet-actions.js";
 import { nextBridgeMeeting, finalSlot } from "./store.js";
+import { viewVerify, mailText, mailHref } from "./views-verify.js";
+import { checkField, checkForm, onFieldInput, validated, normTel } from "./validate.js";
 
 const root = document.getElementById("app");
-let authMode = "login", authMsg = "", applied = false, sheet = null, firstPaint = true;
+let authMode = "login", authMsg = "", applied = false, verifyMail = null, sheet = null, firstPaint = true;
 
 function toast(msg, bad = false) {
   const t = document.getElementById("toast");
@@ -18,7 +20,8 @@ const fail = e => { console.error(e); toast(e?.message?.includes("Failed to fetc
 function render() {
   const keepFocus = document.activeElement?.id;
   const pos = document.activeElement?.selectionStart;
-  if (location.hash === "#basvuru") root.innerHTML = viewApply(applied);
+  if (location.hash === "#dogrulama") root.innerHTML = viewVerify(verifyMail);
+  else if (location.hash.startsWith("#basvuru")) root.innerHTML = viewApply(applied, location.hash === "#basvuru-kurucu");
   else if (!D.session) root.innerHTML = viewAuth(authMode, authMsg);
   else if (!approved()) root.innerHTML = viewPending();
   else if (!D.loaded) root.innerHTML = `<div class="loading" role="status">Köprü açılıyor…</div>`;
@@ -47,7 +50,7 @@ sb.auth.onAuthStateChange((event, session) => {
   D.session = session;
   if (changed) { D.loaded = false; setTimeout(refresh, 0); }
 });
-window.addEventListener("hashchange", () => { applied = false; render(); });
+window.addEventListener("hashchange", () => { applied = false; verifyMail = null; render(); window.scrollTo({ top: 0 }); });
 
 // ---------- olaylar ----------
 document.addEventListener("click", async e => {
@@ -85,6 +88,8 @@ document.addEventListener("click", async e => {
       D.people = D.people.filter(p => p.id !== d.delete); toast("Başvuru silindi"); render();
     } else if (d.act === "copy") copyTeam();
     else if (d.act === "csv") downloadCsv();
+    else if (d.act === "copymail") { await navigator.clipboard.writeText(verifyMail?.body || ""); toast("E-posta metni kopyalandı"); }
+    else if (d.nav === "verify-again") { verifyMail = null; render(); }
     else if (d.act === "copylink") { e.preventDefault(); await navigator.clipboard.writeText(t.textContent); toast("Başvuru bağlantısı kopyalandı"); }
   } catch (err) { fail(err); }
 });
@@ -102,7 +107,10 @@ document.addEventListener("change", async e => {
     else if (t.id === "brans") { F.brans = t.value; render(); }
     else if (t.id === "pot") { F.pot = t.checked; render(); }
     else if (t.id === "showTel") { S.showTel = t.checked; render(); }
-    else if (t.name === "tur" && t.form?.id === "applyForm") t.form.classList.toggle("is-founder", t.value === "kurucu");
+    else if (t.name === "tur" && t.form?.id === "applyForm") {
+      t.form.classList.toggle("is-founder", t.value === "kurucu");
+      t.form.querySelectorAll("[data-founder-required]").forEach(el => { if (t.value !== "kurucu") checkField(el); });
+    } else if (validated(t.form) && t.tagName === "SELECT") checkField(t);
     else if (t.id === "meeting") {
       const v = t.value ? new Date(t.value).toISOString() : null;
       const { error } = await sb.from("profiles").update({ toplanti: v }).eq("user_id", D.session.user.id); if (error) throw error;
@@ -114,7 +122,13 @@ document.addEventListener("change", async e => {
   } catch (err) { fail(err); }
 });
 
+document.addEventListener("focusout", e => {
+  const t = e.target;
+  if (validated(t.form) && t.name && t.type !== "radio" && (t.value || t.getAttribute("aria-invalid"))) checkField(t);
+});
+
 document.addEventListener("input", e => {
+  if (validated(e.target.form)) { onFieldInput(e.target); return; }
   if (e.target.dataset.draft) { meetDraftInput(e.target); return; }
   if (e.target.id === "q") { F.q = e.target.value; render(); }
 });
@@ -122,11 +136,13 @@ document.addEventListener("input", e => {
 document.addEventListener("submit", async e => {
   e.preventDefault();
   const form = e.target, btn = form.querySelector("[type=submit]");
+  if (validated(form) && !checkForm(form)) return;
   const f = Object.fromEntries(new FormData(form).entries());
   btn.disabled = true;
   try {
     if (form.id === "authForm") await submitAuth(form.dataset.mode, f);
     else if (form.id === "applyForm") await submitApply(f);
+    else if (form.id === "verifyForm") { verifyMail = mailText(f); location.href = mailHref(verifyMail); render(); window.scrollTo({ top: 0 }); }
     else if (form.id === "meetForm") { await submitMeeting(); toast("Oylama başlatıldı. Temsilciler artık saat seçebilir"); render(); }
   } catch (err) { fail(err); }
   finally { if (btn.isConnected) btn.disabled = false; }
@@ -156,12 +172,11 @@ function authError(err) {
 async function submitApply(f) {
   const founder = f.tur === "kurucu";
   const row = {
-    tur: f.tur, kademe: f.kademe, il: f.il.trim(), ilce: f.ilce.trim(), ad: f.ad.trim(), tel: f.tel.replace(/\D/g, ""),
+    tur: f.tur, kademe: f.kademe, il: f.il.trim(), ilce: f.ilce.trim(), ad: f.ad.trim(), tel: normTel(f.tel),
     okul: f.okul.trim(), brans: f.brans.trim(), deneyim: +f.deneyim, katilim: true, kaynak: "form", onayli: false,
-    ...(founder ? { konu: f.konu.trim() || null, kurucu_once: !!f.kurucu_once, ortak: f.ortak.trim() || "Hayır" } : {}),
+    ...(founder ? { tema: f.tema || null, konu: f.konu.trim() || null, kurucu_once: !!f.kurucu_once, ortak: f.ortak.trim() || "Hayır" } : {}),
   };
   if (founder && !row.konu) throw new Error("Proje konusunu yazın.");
-  if (row.tel.length === 10) row.tel = "0" + row.tel;
   const { error } = await sb.from("people").insert(row);
   if (error) throw error;
   applied = true; render(); window.scrollTo({ top: 0 });
