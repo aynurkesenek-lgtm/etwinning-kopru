@@ -50,7 +50,9 @@ sb.auth.onAuthStateChange((event, session) => {
   D.session = session;
   if (changed) { D.loaded = false; setTimeout(refresh, 0); }
 });
-window.addEventListener("hashchange", () => { applied = false; verifyMail = null; render(); window.scrollTo({ top: 0 }); });
+// Telefonda başvuru ya da doğrulama seçilince doğrudan forma in
+const toForm = () => { if (innerWidth < 960 && /^#(basvuru|dogrulama)/.test(location.hash)) document.getElementById("icerik")?.scrollIntoView(); else window.scrollTo({ top: 0 }); };
+window.addEventListener("hashchange", () => { applied = false; verifyMail = null; render(); toForm(); });
 
 // ---------- olaylar ----------
 document.addEventListener("click", async e => {
@@ -142,7 +144,7 @@ document.addEventListener("submit", async e => {
   try {
     if (form.id === "authForm") await submitAuth(form.dataset.mode, f);
     else if (form.id === "applyForm") await submitApply(f);
-    else if (form.id === "verifyForm") { verifyMail = mailText(f); location.href = mailHref(verifyMail); render(); window.scrollTo({ top: 0 }); }
+    else if (form.id === "verifyForm") { verifyMail = mailText(f); location.href = mailHref(verifyMail); render(); toForm(); }
     else if (form.id === "meetForm") { await submitMeeting(); toast("Oylama başlatıldı. Temsilciler artık saat seçebilir"); render(); }
   } catch (err) { fail(err); }
   finally { if (btn.isConnected) btn.disabled = false; }
