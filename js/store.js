@@ -5,8 +5,11 @@ export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 // Uygulama durumu. Kalıcı veriler veritabanında; burada sadece arayüz tercihleri.
 const PREF = "kopru-pref-v1";
 export const S = Object.assign({
-  unit: null, kademe: "Tümü", kapsam: "kopru", tab: "projeler", showTel: false,
+  unit: null, kademe: "Ortaokul", kapsam: "kopru", tab: "projeler", showTel: false,
 }, JSON.parse(localStorage.getItem(PREF) || "{}"));
+// Panel her zaman tek kademeyi gösterir: Ortaokul ya da Lise
+if (!["Ortaokul", "Lise"].includes(S.kademe)) S.kademe = "Ortaokul";
+if (S.tab === "ogretmenler") S.tab = "projeler";
 export const savePref = () => localStorage.setItem(PREF, JSON.stringify(
   { unit: S.unit, kademe: S.kademe, kapsam: S.kapsam, tab: S.tab, showTel: S.showTel }));
 
@@ -41,7 +44,14 @@ export function inScope(p) {
   if (S.kapsam === "il") return p.il === u.il;
   return true;
 }
-export const kademeOk = p => S.kademe === "Tümü" || p.kademe === S.kademe;
+export const kademeOk = p => p.kademe === S.kademe;
+// Mentör ekibinin bir kademedeki durumu: hazır = en az bir kurucu ve bir katılımcı öğretmen
+export function teamState(k) {
+  const m = myTeam().filter(p => p.kademe === k), f = m.filter(p => p.tur === "kurucu").length, t = m.length - f;
+  const state = !m.length ? "bekliyor" : !f ? "kurucu eksik" : !t ? "katılımcı eksik" : "hazır";
+  return { n: m.length, f, t, state, ready: state === "hazır" };
+}
+export const teamSummary = () => ["Ortaokul", "Lise"].map(k => `${k} ekibi ${teamState(k).state}`).join(", ") + ".";
 
 // ---------- veri ----------
 export const approved = () => D.profile && ["temsilci", "yonetici"].includes(D.profile.rol);

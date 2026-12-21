@@ -74,10 +74,11 @@ document.addEventListener("click", async e => {
       if (fromTodo) { const c = document.getElementById("icerik"); (document.querySelector(".page-head") || c)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); c?.focus({ preventScroll: true }); }
     }
     else if (d.seg) { S[d.seg] = d.v; render(); }
+    else if (d.jump) { const el = document.getElementById(d.jump); el?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); el?.querySelector("h3")?.focus?.(); }
     else if (d.unit && approved()) { S.unit = d.unit; render(); }
     else if (d.goto === "toplanti") { e.preventDefault(); S.tab = "toplanti"; render(); }
     else if (d.goto === "toplanti-yeni") { e.preventDefault(); S.tab = "toplanti"; M.draft = M.draft || newDraft(); M.open = true; render(); }
-    else if (d.goto === "potansiyel") { e.preventDefault(); F.pot = true; S.tab = "ogretmenler"; render(); }
+    else if (d.goto === "potansiyel") { e.preventDefault(); F.pot = true; S.tab = "projeler"; render(); document.getElementById("katilimcilar")?.scrollIntoView(); }
     else if (d.cand) { sheet = d.cand; render(); }
     else if (d.match) await toggleMatch(d.project, d.match);
     else if (d.team) await toggleTeam(d.team);
