@@ -1,7 +1,7 @@
 import { esc, units, D } from "./store.js";
-import { renderMap, mapLegend } from "./map.js";
+import { renderMap, renderMapList } from "./map.js";
 
-export const brand = () => `<a class="brand" href="#" data-nav="home" aria-label="Köprü ana sayfa">
+export const brand = () => `<a class="skip" href="#icerik" data-skip>İçeriğe geç</a><a class="brand" href="#" data-nav="home" aria-label="Köprü ana sayfa">
   <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M4 20 Q20 -4 36 20" /><circle cx="4" cy="20" r="3.5"/><circle cx="36" cy="20" r="3.5"/></svg>
   <span>Köprü</span></a>`;
 
@@ -11,7 +11,7 @@ const unitOptions = (val = "") => `<optgroup label="Ankara">${units().filter(u =
   `<option ${u.key === val ? "selected" : ""}>${esc(u.key)}</option>`).join("")}</optgroup>`;
 
 function publicShell(inner) {
-  return `<div class="public">
+  return `<div class="public night">
     <header class="topbar">${brand()}<nav class="toplinks">
       <a href="#basvuru" class="${location.hash === "#basvuru" ? "on" : ""}">Öğretmen başvurusu</a>
       <a href="#" class="${location.hash === "#basvuru" ? "" : "on"}">Temsilci girişi</a></nav></header>
@@ -20,10 +20,14 @@ function publicShell(inner) {
         <h1>Proje kuranla projeye katılmak isteyen öğretmen, aynı hatta buluşsun.</h1>
         <p class="lede">Ankara'daki ortaokul ve lise eTwinning destek köprüleri için ortak çalışma alanı.
         Her temsilcilik, köprüdeki iki ilçeyle birlikte mentör ekibini burada kurar.</p>
-        <div class="map-wrap">${renderMap({ selected: null, counts: false, interactive: false })}</div>
-        ${mapLegend()}
+        <div class="map-wrap">${renderMap({ selected: null, counts: false, interactive: false, trains: "all" })}${renderMapList({ selected: null, counts: false, interactive: false })}</div>
+        <ol class="steps">
+          <li><b>Öğretmen başvurur</b><span>Projeye katılmak ya da proje kurmak için formu doldurur.</span></li>
+          <li><b>Temsilci eşleştirir</b><span>Köprüdeki kurucularla deneyim ve ilçeye göre buluşturur.</span></li>
+          <li><b>Mentör ekibi toplanır</b><span>Üç ilçe ortak saati oylar, toplantı takvime düşer.</span></li>
+        </ol>
       </section>
-      <section class="panel">${inner}</section>
+      <section class="panel" id="icerik" tabindex="-1">${inner}</section>
     </div></div>`;
 }
 

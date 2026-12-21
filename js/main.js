@@ -63,7 +63,11 @@ document.addEventListener("click", async e => {
     else if (d.nav === "reload") refresh();
     else if (d.nav === "apply-again") { applied = false; render(); }
     else if (d.nav === "home") { e.preventDefault(); location.hash = ""; render(); }
-    else if (d.tab) { S.tab = d.tab; render(); }
+    else if (d.skip !== undefined) { e.preventDefault(); document.getElementById("icerik")?.focus(); }
+    else if (d.tab) {
+      const fromTodo = !!t.closest(".todo"); S.tab = d.tab; render();
+      if (fromTodo) { const c = document.getElementById("icerik"); c?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); c?.focus({ preventScroll: true }); }
+    }
     else if (d.seg) { S[d.seg] = d.v; render(); }
     else if (d.unit && approved()) { S.unit = d.unit; render(); }
     else if (d.goto === "toplanti") { e.preventDefault(); S.tab = "toplanti"; render(); }

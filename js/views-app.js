@@ -3,9 +3,10 @@ import {
   S, D, esc, expTxt, trCmp, units, myUnit, bridgeUnits, inScope, kademeOk, unitOf, inUnit,
   founders, teachers, pending, myTeam, inMyTeam, matchesOf, candidates, isAdmin, byId,
 } from "./store.js";
-import { renderMap, mapLegend } from "./map.js";
+import { renderMap, renderMapList, mapLegend } from "./map.js";
 import { brand } from "./views-public.js";
-import { vMeetings, meetingStatus } from "./views-meet.js";
+import { vMeetings, meetingStatus, longTxt } from "./views-meet.js";
+import { nextBridgeMeeting, finalSlot } from "./store.js";
 
 const tel = t => !t ? `<span class="muted">yok</span>` : S.showTel ? `<a class="tel" href="tel:${esc(t)}">${esc(t)}</a>` : `<span class="muted">gizli</span>`;
 const lineColor = p => { const u = unitOf(p); return u && u.bridge !== null ? LINE_COLORS[u.bridge] : "#8A93A8"; };
@@ -33,7 +34,7 @@ export function viewApp() {
       <div class="filters">${seg("kademe", [["Tümü", "Tümü"], ["Ortaokul", "Ortaokul"], ["Lise", "Lise"]])}
       ${seg("kapsam", [["ilce", "İlçem"], ["kopru", "Köprüm"], ["il", "Tüm il"], ["hepsi", "Herkes"]])}</div>
     </div>
-    <main class="content">${view()}</main></div>`;
+    <main class="content" id="icerik" tabindex="-1">${view()}</main></div>`;
 }
 
 function hero(u) {
@@ -47,7 +48,7 @@ function hero(u) {
     : f === 0
       ? `Bu köprüde henüz ${kd}proje kurucusu yok. ${t} öğretmen bir projeye katılmak istiyor; aralarında 4 ve daha fazla projede yer almış ${exp} kişi kurucu olabilir.`
       : `Bu köprüde ${f} ${kd}proje kurucusu var ve ${t} öğretmen bir projeye katılmak istiyor. Kurucu başına ${Math.round(t / f)} öğretmen düşüyor.`;
-  return `<section class="hero" style="--c:${u.bridge !== null ? LINE_COLORS[u.bridge] : "#8A93A8"}">
+  return `<section class="hero night" style="--c:${u.bridge !== null ? LINE_COLORS[u.bridge] : "#8A93A8"}">
     <div class="hero-text">
       <h1 class="unit-title">${esc(u.key)}</h1>
       <label class="unit-pick">Başka bir temsilciliğe bakın
@@ -55,10 +56,31 @@ function hero(u) {
           .filter(x => (x.il === "Ankara") === (g === "Ankara")).map(x => `<option ${x.key === u.key ? "selected" : ""}>${esc(x.key)}</option>`).join("")}</optgroup>`).join("")}</select></label>
       ${u.bridge !== null ? `<p class="route">${bu.map(b => `<span class="${b.key === u.key ? "here" : ""}">${esc(b.key)}</span>`).join(`<i aria-hidden="true"></i>`)}</p>` : ""}
       <p class="summary">${summary}</p>
-      ${meetingStatus(u)}
+      ${todo(u)}
     </div>
-    <div class="hero-map"><div class="map-wrap">${renderMap({ selected: u.key })}</div>${mapLegend()}</div>
+    <div class="hero-map"><div class="map-wrap">${renderMap({ selected: u.key, trains: "mine" })}${renderMapList({ selected: u.key })}</div>${mapLegend()}</div>
   </section>`;
+}
+
+// Temsilcinin bu hafta yapacakları: ekip, toplantı, başvurular
+function todo(u) {
+  const team = myTeam();
+  const oo = team.filter(p => p.kademe === "Ortaokul").length, li = team.filter(p => p.kademe === "Lise").length;
+  const next = u.bridge !== null ? nextBridgeMeeting(u.bridge) : null;
+  const poll = !next && D.meetings.some(m => m.bridge === u.bridge && !m.final_slot);
+  const pend = pending().length;
+  const items = [
+    { done: oo > 0 && li > 0, tab: "ekip", title: "Mentör ekibini kur", note: `${oo} ortaokul, ${li} lise öğretmeni` },
+    { done: !!next, tab: "toplanti", title: "Köprü toplantısını planla",
+      note: next ? longTxt(finalSlot(next).starts_at) : poll ? "Saat oylanıyor" : "Henüz planlanmadı" },
+    { done: pend === 0, tab: "basvurular", title: "Başvuruları incele", note: pend ? `${pend} başvuru bekliyor` : "Bekleyen başvuru yok" },
+  ];
+  const n = items.filter(i => i.done).length;
+  return `<div class="todo"><p class="todo-head"><b>Bu haftanın işleri</b><span>${n}/3 tamamlandı</span></p>
+    <div class="todo-bar" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${n}" aria-label="Tamamlanan işler"><i style="width:${n / 3 * 100}%"></i></div>
+    <ol>${items.map(i => `<li class="${i.done ? "done" : ""}"><button type="button" data-tab="${i.tab}">
+      <span class="tick" aria-hidden="true">${i.done ? "✓" : ""}</span><span><b>${i.title}</b><small>${esc(i.note)}</small></span>
+      <span class="sr">${i.done ? "tamamlandı" : "yapılacak"}</span></button></li>`).join("")}</ol></div>`;
 }
 
 function empty(title, body) { return `<div class="empty"><h3>${title}</h3><p>${body}</p></div>`; }
@@ -71,18 +93,22 @@ function vProjects() {
   return `<div class="projects">${list.map(pr => {
     const c = candidates(pr), m = matchesOf(pr.id);
     const ortak = pr.ortak && !/^hayır|henüz/i.test(pr.ortak);
+    const pu = unitOf(pr);
     return `<article class="project" style="--c:${lineColor(pr)}">
-      <div class="p-head"><span class="chip">${esc(pr.kademe)}</span><span class="chip line">${esc(pr.ilce)}</span>
-        <span class="chip ${ortak ? "ok" : "warn"}">${ortak ? `Yabancı ortak: ${esc(pr.ortak.replace(/^evet,?\s*/i, "") || "var")}` : "Yabancı ortak aranıyor"}</span></div>
+      <div class="stub"><span class="s-line">${pu && pu.bridge !== null ? `Köprü ${pu.bridge + 1}` : esc(pr.il)}</span>
+        <strong>${esc(pr.ilce)}</strong><span class="s-kademe">${esc(pr.kademe)}</span>
+        <span class="s-seats"><b>${c.length}</b> uygun öğretmen</span></div>
+      <div class="p-body">
+      <div class="p-head"><span class="chip ${ortak ? "ok" : "warn"}">${ortak ? `Yabancı ortak: ${esc(pr.ortak.replace(/^evet,?\s*/i, "") || "var")}` : "Yabancı ortak aranıyor"}</span></div>
       <h3>${esc(pr.konu || "Konu belirtilmemiş")}</h3>
       <p class="p-meta"><strong>${esc(pr.ad)}</strong>, ${esc(pr.okul)}<br>
         ${expTxt(pr.deneyim)}, ${pr.kurucu_once ? "daha önce proje kurdu" : "ilk kez proje kuruyor"}. Telefon: ${tel(pr.tel)}
         ${pr.ilce_tahmin ? `<br><em>İlçe, okul adından tahmin edildi.</em>` : ""}</p>
       ${m.length ? `<p class="p-matched">Önerilen öğretmenler: ${m.map(x => esc(byId(x.person_id)?.ad || "")).join(", ")}</p>` : ""}
       <div class="p-actions">
-        <button class="btn primary sm" data-cand="${esc(pr.id)}">Öğretmen öner <span class="n">${c.length} uygun</span></button>
+        <button class="btn primary sm" data-cand="${esc(pr.id)}">Öğretmen öner</button>
         <button class="btn ghost sm" data-team="${esc(pr.id)}" aria-pressed="${inMyTeam(pr.id)}">${inMyTeam(pr.id) ? "Ekibimde" : "Ekibime ekle"}</button>
-      </div></article>`;
+      </div></div></article>`;
   }).join("")}</div>`;
 }
 
