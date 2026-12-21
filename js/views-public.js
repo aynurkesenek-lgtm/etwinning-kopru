@@ -1,7 +1,8 @@
 import { esc, units, D } from "./store.js";
 import { renderMap, renderMapList } from "./map.js";
 
-export const brand = () => `<a class="skip" href="#icerik" data-skip>İçeriğe geç</a><a class="brand" href="#" data-nav="home" aria-label="Köprü ana sayfa">
+export const skip = `<a class="skip" href="#icerik" data-skip>İçeriğe geç</a>`;
+export const brand = () => `<a class="brand" href="#" data-nav="home" aria-label="Köprü ana sayfa">
   <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M4 20 Q20 -4 36 20" /><circle cx="4" cy="20" r="3.5"/><circle cx="36" cy="20" r="3.5"/></svg>
   <span>Köprü</span></a>`;
 
@@ -12,7 +13,7 @@ const unitOptions = (val = "") => `<optgroup label="Ankara">${units().filter(u =
 
 function publicShell(inner) {
   return `<div class="public night">
-    <header class="topbar">${brand()}<nav class="toplinks">
+    ${skip}<header class="topbar">${brand()}<nav class="toplinks">
       <a href="#basvuru" class="${location.hash === "#basvuru" ? "on" : ""}">Öğretmen başvurusu</a>
       <a href="#" class="${location.hash === "#basvuru" ? "" : "on"}">Temsilci girişi</a></nav></header>
     <div class="public-grid">

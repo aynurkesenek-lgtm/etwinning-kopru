@@ -65,8 +65,8 @@ document.addEventListener("click", async e => {
     else if (d.nav === "home") { e.preventDefault(); location.hash = ""; render(); }
     else if (d.skip !== undefined) { e.preventDefault(); document.getElementById("icerik")?.focus(); }
     else if (d.tab) {
-      const fromTodo = !!t.closest(".todo"); S.tab = d.tab; render();
-      if (fromTodo) { const c = document.getElementById("icerik"); c?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); c?.focus({ preventScroll: true }); }
+      const fromTodo = !!t.closest(".todo, .side-nav, .bottom-nav"); S.tab = d.tab; render();
+      if (fromTodo) { const c = document.getElementById("icerik"); (document.querySelector(".page-head") || c)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); c?.focus({ preventScroll: true }); }
     }
     else if (d.seg) { S[d.seg] = d.v; render(); }
     else if (d.unit && approved()) { S.unit = d.unit; render(); }
