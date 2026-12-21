@@ -21,7 +21,7 @@ function render() {
   if (location.hash === "#basvuru") root.innerHTML = viewApply(applied);
   else if (!D.session) root.innerHTML = viewAuth(authMode, authMsg);
   else if (!approved()) root.innerHTML = viewPending();
-  else if (!D.loaded) root.innerHTML = `<div class="loading" role="status">Hatlar yükleniyor…</div>`;
+  else if (!D.loaded) root.innerHTML = `<div class="loading" role="status">Köprü açılıyor…</div>`;
   else {
     root.innerHTML = viewApp() + (sheet ? `<div class="scrim" data-close>${vCandidates(sheet)}</div>` : "");
   }

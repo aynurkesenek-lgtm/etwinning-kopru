@@ -1,4 +1,4 @@
-// Ortak görsel parçalar: simgeler, baş harf rozeti, deneyim çubukları, kalkış tablosu
+// Ortak görsel parçalar: simgeler, baş harf rozeti, deneyim çubukları, özet kartları
 import { esc } from "./store.js";
 
 const P = {
@@ -25,12 +25,10 @@ export function expBars(n, label) {
     <span class="bars-t">${esc(label)}</span></span>`;
 }
 
-// Kalkış tablosu: her karakter ayrı bir pul, ilk açılışta sırayla döner
+// Özet kartları: büyük sayı, kısa açıklama
 export function board(tiles) {
-  let k = 0;
-  return `<div class="board" role="list">${tiles.map(t => `<div class="tile ${t.cls || ""}" role="listitem">
-    <span class="tile-l">${esc(t.label)}</span>
-    <span class="flaps" aria-label="${esc(t.aria || t.value)}">${[...String(t.value)].map(ch =>
-      `<span class="flap ${ch === " " ? "gap" : ""}" style="--k:${k++}" aria-hidden="true">${esc(ch)}</span>`).join("")}</span>
-    <span class="tile-s">${esc(t.sub || "")}</span></div>`).join("")}</div>`;
+  return `<ul class="stats">${tiles.map(t => `<li class="stat ${t.cls || ""}">
+    <span class="stat-l">${esc(t.label)}</span>
+    <strong aria-label="${esc(t.aria || t.value)}">${esc(t.value)}</strong>
+    <span class="stat-s">${esc(t.sub || "")}</span></li>`).join("")}</ul>`;
 }

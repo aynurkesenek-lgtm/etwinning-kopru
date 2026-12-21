@@ -16,6 +16,6 @@ export const BRIDGES = [
   [["Kahramankazan"], ["Beypazarı"], ["Kızılcahamam"]],
 ];
 
-export const LINE_COLORS = ["#2B44D6", "#E0453A", "#0E9F8A", "#E98A00", "#8A4FD8", "#0A86C9", "#D2398F", "#5E8F12"];
+export const LINE_COLORS = Array(8).fill("#1F4E9E"); // eTwinning mavisi: köprüler renkle değil adla ayrılır
 
 export const OTHER_CITIES = ["Kırşehir", "Artvin"];

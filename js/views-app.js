@@ -1,16 +1,16 @@
-import { LINE_COLORS } from "./config.js";
 import {
   S, D, esc, expTxt, trCmp, units, myUnit, bridgeUnits, inScope, kademeOk, unitOf, inUnit,
   founders, teachers, pending, myTeam, inMyTeam, matchesOf, candidates, isAdmin, byId,
 } from "./store.js";
-import { renderMap, renderMapList, mapLegend } from "./map.js";
+import { bridgeView } from "./map.js";
 import { brand, skip } from "./views-public.js";
 import { vMeetings, meetingStatus, longTxt, timeTxt, countdown } from "./views-meet.js";
 import { icon, avatar, expBars, board } from "./ui.js";
 import { nextBridgeMeeting, finalSlot } from "./store.js";
 
 const tel = t => !t ? `<span class="muted">yok</span>` : S.showTel ? `<a class="tel" href="tel:${esc(t)}">${esc(t)}</a>` : `<span class="muted">gizli</span>`;
-const lineColor = p => { const u = unitOf(p); return u && u.bridge !== null ? LINE_COLORS[u.bridge] : "#8A93A8"; };
+// Kademe rengi: ortaokul mavi, lise turuncu (eTwinning renkleri)
+const lineColor = p => p.kademe === "Lise" ? "#B45309" : "#1F4E9E";
 const seg = (key, opts) => `<div class="seg" role="group">${opts.map(([v, t]) =>
   `<button data-seg="${key}" data-v="${v}" aria-pressed="${S[key] === v}">${t}</button>`).join("")}</div>`;
 const nameOf = uid => { const p = D.profiles.find(x => x.user_id === uid); return p ? (p.ad || p.email) : "bir temsilci"; };
@@ -32,22 +32,21 @@ export function viewApp() {
   if (isAdmin()) tabs.push(["yonetim", D.profiles.filter(p => p.rol === "beklemede").length]);
   const cur = TITLES[S.tab] ? S.tab : "projeler";
   const view = { projeler: vProjects, ogretmenler: vTeachers, ekip: vTeam, basvurular: vApplications, yonetim: vAdmin, toplanti: vMeetings }[cur];
-  const c = u.bridge !== null ? LINE_COLORS[u.bridge] : "#8A93A8";
   const alert = k => (k === "basvurular" || k === "yonetim");
   const nav = cls => `<nav class="${cls}" aria-label="Bölümler">${tabs.map(([k, n]) =>
     `<button type="button" data-tab="${k}" ${cur === k ? `aria-current="page"` : ""}>${icon(k)}<span class="nl">${TITLES[k][cls === "bottom-nav" ? 2 : 0]}</span>
       ${n ? `<span class="n ${alert(k) ? "alert" : ""}">${n}</span>` : ""}</button>`).join("")}</nav>`;
-  return `${skip}<div class="app" style="--c:${c}">
-    <aside class="rail night">
+  return `${skip}<div class="app">
+    <aside class="rail">
       ${brand()}
       <div class="rail-unit"><span>Temsilciliğiniz</span><b>${esc(u.key)}</b>${u.bridge !== null ? `<i>Köprü ${u.bridge + 1}</i>` : ""}</div>
       ${nav("side-nav")}
-      <div class="rail-foot">${avatar(D.profile.ad || D.profile.email, "#FFC53D")}
+      <div class="rail-foot">${avatar(D.profile.ad || D.profile.email, "#F39200")}
         <span class="rf-name">${esc(D.profile.ad || D.profile.email)}<small>${isAdmin() ? "Yönetici" : "Temsilci"}</small></span>
         <button class="icon-btn" data-nav="logout" aria-label="Çıkış yap" title="Çıkış yap">${icon("cikis")}</button></div>
     </aside>
     <div class="main">
-      <header class="topbar mobile-only night">${brand()}<button class="btn ghost sm" data-nav="logout">Çıkış</button></header>
+      <header class="topbar mobile-only">${brand()}<button class="btn ghost sm" data-nav="logout">Çıkış</button></header>
       ${hero(u)}
       <div class="page-head">
         <div><h2>${TITLES[cur][0]}</h2><p>${TITLES[cur][1]}</p></div>
@@ -68,13 +67,12 @@ function stats(u) {
   const team = myTeam(), oo = team.filter(p => p.kademe === "Ortaokul").length;
   const next = u.bridge !== null ? nextBridgeMeeting(u.bridge) : null;
   const at = next && finalSlot(next)?.starts_at;
-  const pad = n => String(n).padStart(2, "0");
   return board([
-    { label: "Proje kurucusu", value: pad(f), aria: `${f} proje kurucusu`, sub: f ? "köprü ilçelerinde" : "kurucu aranıyor", cls: f ? "" : "warn" },
-    { label: "Katılmak isteyen", value: pad(t), aria: `${t} öğretmen`, sub: "öğretmen başvurusu" },
-    { label: "Mentör ekibim", value: pad(team.length), aria: `${team.length} kişilik ekip`, sub: `${oo} ortaokul, ${team.length - oo} lise` },
+    { label: "Proje kurucusu", value: String(f), aria: `${f} proje kurucusu`, sub: f ? "köprü ilçelerinde" : "kurucu aranıyor", cls: f ? "" : "warn" },
+    { label: "Katılmak isteyen", value: String(t), aria: `${t} öğretmen`, sub: "öğretmen başvurusu" },
+    { label: "Mentör ekibim", value: String(team.length), aria: `${team.length} kişilik ekip`, sub: `${oo} ortaokul, ${team.length - oo} lise` },
     at ? { label: "Köprü toplantısı", value: timeTxt(at), aria: longTxt(at), sub: `${longTxt(at).split(",")[0]}, ${countdown(at)}`, cls: "go" }
-       : { label: "Köprü toplantısı", value: "--:--", aria: "Toplantı planlanmadı", sub: "henüz planlanmadı", cls: "wait" },
+       : { label: "Köprü toplantısı", value: "Yok", aria: "Toplantı planlanmadı", sub: "henüz planlanmadı", cls: "wait" },
   ]);
 }
 
@@ -89,18 +87,19 @@ function hero(u) {
     : f === 0
       ? `Bu köprüde henüz ${kd}proje kurucusu yok. ${t} öğretmen bir projeye katılmak istiyor; aralarında 4 ve daha fazla projede yer almış ${exp} kişi kurucu olabilir.`
       : `Bu köprüde ${f} ${kd}proje kurucusu var ve ${t} öğretmen bir projeye katılmak istiyor. Kurucu başına ${Math.round(t / f)} öğretmen düşüyor.`;
-  return `<section class="hero night" style="--c:${u.bridge !== null ? LINE_COLORS[u.bridge] : "#8A93A8"}">
-    ${stats(u)}
+  return `<section class="hero">
     <div class="hero-text">
+      <p class="hello">Merhaba ${esc((D.profile.ad || "").split(" ")[0])}, temsilciliğiniz</p>
       <h1 class="unit-title">${esc(u.key)}</h1>
       <label class="unit-pick">Başka bir temsilciliğe bakın
         <select id="unit">${["Ankara", "Diğer iller"].map(g => `<optgroup label="${g}">${units()
           .filter(x => (x.il === "Ankara") === (g === "Ankara")).map(x => `<option ${x.key === u.key ? "selected" : ""}>${esc(x.key)}</option>`).join("")}</optgroup>`).join("")}</select></label>
-      ${u.bridge !== null ? `<p class="route">${bu.map(b => `<span class="${b.key === u.key ? "here" : ""}">${esc(b.key)}</span>`).join(`<i aria-hidden="true"></i>`)}</p>` : ""}
       <p class="summary">${summary}</p>
-      ${todo(u)}
+      ${meetingStatus(u)}
     </div>
-    <div class="hero-map"><div class="map-wrap">${renderMap({ selected: u.key, trains: "mine" })}${renderMapList({ selected: u.key })}</div>${mapLegend()}</div>
+    ${bridgeView(u)}
+    ${stats(u)}
+    ${todo(u)}
   </section>`;
 }
 
@@ -125,8 +124,8 @@ function todo(u) {
       <span class="sr">${i.done ? "tamamlandı" : "yapılacak"}</span></button></li>`).join("")}</ol></div>`;
 }
 
-function empty(title, body) { return `<div class="empty"><svg viewBox="0 0 120 48" aria-hidden="true"><path class="e-line" d="M6 30H114"/>
-  <circle cx="22" cy="30" r="7"/><circle class="e-hollow" cx="60" cy="30" r="7"/><circle cx="98" cy="30" r="7"/></svg><h3>${title}</h3><p>${body}</p></div>`; }
+function empty(title, body) { return `<div class="empty"><svg viewBox="0 0 120 48" aria-hidden="true"><path class="e-k" d="M14 42 Q60 2 106 42"/><path class="e-d" d="M6 42H114"/></svg>
+  <h3>${title}</h3><p>${body}</p></div>`; }
 
 // ---------- Projeler ----------
 function vProjects() {
