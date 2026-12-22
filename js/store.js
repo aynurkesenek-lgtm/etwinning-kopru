@@ -5,15 +5,15 @@ export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 // Uygulama durumu. Kalıcı veriler veritabanında; burada sadece arayüz tercihleri.
 const PREF = "kopru-pref-v1";
 export const S = Object.assign({
-  unit: null, kademe: "Ortaokul", kapsam: "kopru", tab: "projeler", showTel: false,
+  unit: null, kademe: "Ortaokul", kapsam: "kopru", tab: "projeler", showTel: false, aday: "kopru",
 }, JSON.parse(localStorage.getItem(PREF) || "{}"));
 // Panel her zaman tek kademeyi gösterir: Ortaokul ya da Lise
 if (!["Ortaokul", "Lise"].includes(S.kademe)) S.kademe = "Ortaokul";
 if (S.tab === "ogretmenler") S.tab = "projeler";
 export const savePref = () => localStorage.setItem(PREF, JSON.stringify(
-  { unit: S.unit, kademe: S.kademe, kapsam: S.kapsam, tab: S.tab, showTel: S.showTel }));
+  { unit: S.unit, kademe: S.kademe, kapsam: S.kapsam, tab: S.tab, showTel: S.showTel, aday: S.aday }));
 
-export const D = { session: null, profile: null, people: [], matches: [], team: [], profiles: [], meetings: [], slots: [], votes: [], loaded: false };
+export const D = { session: null, profile: null, people: [], matches: [], team: [], profiles: [], meetings: [], slots: [], votes: [], events: [], requests: [], loaded: false };
 
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -59,20 +59,32 @@ export const isAdmin = () => D.profile?.rol === "yonetici";
 export const live = () => D.people.filter(p => p.onayli);
 export const founders = () => live().filter(p => p.tur === "kurucu");
 export const teachers = () => live().filter(p => p.tur === "katilimci");
-export const pending = () => D.people.filter(p => !p.onayli);
+export const pending = () => D.people.filter(p => !p.onayli && p.basvuru_durum !== "reddedildi");
+export const rejected = () => D.people.filter(p => !p.onayli && p.basvuru_durum === "reddedildi");
 export const byId = id => D.people.find(p => p.id === id);
 export const myTeam = () => D.team.filter(t => t.owner === D.session?.user.id).map(t => byId(t.person_id)).filter(Boolean);
 export const inMyTeam = id => D.team.some(t => t.owner === D.session?.user.id && t.person_id === id);
 export const matchesOf = pid => D.matches.filter(m => m.project_id === pid);
+export const matchOf = (pid, id) => D.matches.find(m => m.project_id === pid && m.person_id === id);
+const accepted = m => m.durum === "kabul" || m.durum === "esepte";
+// Öğretmenin kabul ettiği proje (bu proje dışında)
+export const placedIn = (id, exceptPid) => D.matches.find(m => m.person_id === id && m.project_id !== exceptPid && accepted(m));
 
-const norm = s => s.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
+// Kontenjan okul sayısıyla ölçülür: aynı okuldan iki öğretmen tek yer tutar
+export function seats(pr) {
+  const own = norm(pr.okul), schools = new Set(matchesOf(pr.id).filter(accepted).map(m => byId(m.person_id)).filter(Boolean).map(p => norm(p.okul)));
+  schools.delete(own);
+  const total = pr.kontenjan || 4;
+  return { total, used: schools.size, left: Math.max(0, total - schools.size), teachers: matchesOf(pr.id).filter(accepted).length };
+}
+const norm = s => String(s || "").toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
 export function candidates(pr) {
   const u = unitOf(pr) || { il: pr.il, ilceler: [pr.ilce], bridge: null };
-  const scope = bridgeUnits(u);
+  const scope = S.aday === "il" ? units().filter(x => x.il === pr.il) : S.aday === "hepsi" ? units() : bridgeUnits(u);
   return teachers()
     .filter(p => p.kademe === pr.kademe && p.katilim && norm(p.ad) !== norm(pr.ad) && scope.some(b => inUnit(p, b)))
     .map(p => ({ p, same: inUnit(p, u) }))
-    .sort((a, b) => (b.same - a.same) || (b.p.deneyim - a.p.deneyim) || trCmp(a.p.ad, b.p.ad));
+    .sort((a, b) => (!!placedIn(a.p.id, pr.id) - !!placedIn(b.p.id, pr.id)) || (b.same - a.same) || (b.p.deneyim - a.p.deneyim) || trCmp(a.p.ad, b.p.ad));
 }
 
 async function all(q) {
@@ -88,7 +100,7 @@ export async function loadProfile() {
 }
 
 export async function loadAll() {
-  const [people, matches, team, profiles, meetings, slots, votes] = await Promise.all([
+  const [people, matches, team, profiles, meetings, slots, votes, events, requests] = await Promise.all([
     all(sb.from("people").select("*").order("ad")),
     all(sb.from("matches").select("*")),
     all(sb.from("team").select("*")),
@@ -96,13 +108,16 @@ export async function loadAll() {
     all(sb.from("meetings").select("*").order("created_at", { ascending: false })),
     all(sb.from("meeting_slots").select("*").order("starts_at")),
     all(sb.from("meeting_votes").select("*")),
+    all(sb.from("etkinlikler").select("*").order("baslar")),
+    isAdmin() ? all(sb.from("kvkk_talepleri").select("*").order("created_at", { ascending: false })) : [],
   ]);
-  Object.assign(D, { people, matches, team, profiles, meetings, slots, votes, loaded: true });
+  Object.assign(D, { people, matches, team, profiles, meetings, slots, votes, events, requests, loaded: true });
 }
 
 // ---------- toplantılar ----------
 export const activeReps = () => D.profiles.filter(p => ["temsilci", "yonetici"].includes(p.rol));
-export function bridgeReps(bridge) {
+export function bridgeReps(bridge, il = null) {
+  if (il) return activeReps().filter(p => (p.birim ? unitByKey(p.birim)?.il : null) === il);
   if (bridge === null || bridge === undefined) return activeReps();
   const keys = BRIDGES[bridge].map(unitName);
   return activeReps().filter(p => keys.includes(p.birim));
@@ -119,4 +134,12 @@ export function nextBridgeMeeting(bridge) {
   const now = new Date().toISOString();
   return D.meetings.filter(m => m.bridge === bridge && finalSlot(m) && finalSlot(m).starts_at >= now)
     .sort((a, b) => finalSlot(a).starts_at.localeCompare(finalSlot(b).starts_at))[0] || null;
+}
+// Bu toplantı temsilciliği ilgilendiriyor mu: kendi köprüsü, kendi ili ya da üç il geneli
+export const meetingForUnit = (m, u) => m.bridge !== null ? m.bridge === u.bridge : !m.il || m.il === u.il;
+
+// Herkese açık etkinlik takvimi (giriş gerekmez)
+export async function loadPublicEvents() {
+  const { data } = await sb.from("etkinlikler").select("id,baslik,aciklama,baslar,yer,baglanti").order("baslar");
+  return data || [];
 }

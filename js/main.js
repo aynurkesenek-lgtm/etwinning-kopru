@@ -1,6 +1,10 @@
 import { sb, S, D, savePref, myUnit, myTeam, approved, byId, loadAll, loadProfile, expTxt, bridgeUnits } from "./store.js";
-import { viewAuth, viewApply, viewPending } from "./views-public.js";
-import { viewApp, vCandidates, F } from "./views-app.js";
+import { viewAuth, viewApply, viewPending, viewHome } from "./views-public.js";
+import { viewApp, vCandidates, vProjectForm, F } from "./views-app.js";
+import { viewSupport, viewKvkk, PLAN, E } from "./views-destek.js";
+import { reportText, reportRows } from "./views-il.js";
+import { loadPublicEvents } from "./store.js";
+import { procClick, procChange, submitProject, submitEvent, submitRequest } from "./proc-actions.js";
 import { M, newDraft, longTxt } from "./views-meet.js";
 import { meetClick, meetDraftInput, submitMeeting } from "./meet-actions.js";
 import { nextBridgeMeeting, finalSlot } from "./store.js";
@@ -8,7 +12,7 @@ import { viewVerify, mailText, mailHref } from "./views-verify.js";
 import { checkField, checkForm, onFieldInput, validated, normTel } from "./validate.js";
 
 const root = document.getElementById("app");
-let authMode = "login", authMsg = "", applied = false, verifyMail = null, sheet = null, firstPaint = true;
+let authMode = "login", authMsg = "", applied = false, verifyMail = null, sheet = null, edit = null, kvkkSent = false, firstPaint = true;
 
 function toast(msg, bad = false) {
   const t = document.getElementById("toast");
@@ -22,11 +26,14 @@ function render() {
   const pos = document.activeElement?.selectionStart;
   if (location.hash === "#dogrulama") root.innerHTML = viewVerify(verifyMail);
   else if (location.hash.startsWith("#basvuru")) root.innerHTML = viewApply(applied, location.hash === "#basvuru-kurucu");
+  else if (location.hash === "#destek") root.innerHTML = viewSupport();
+  else if (location.hash === "#kvkk") root.innerHTML = viewKvkk(kvkkSent);
+  else if (!D.session && location.hash !== "#giris" && !authMsg) root.innerHTML = viewHome();
   else if (!D.session) root.innerHTML = viewAuth(authMode, authMsg);
   else if (!approved()) root.innerHTML = viewPending();
   else if (!D.loaded) root.innerHTML = `<div class="loading" role="status">Köprü açılıyor…</div>`;
   else {
-    root.innerHTML = viewApp() + (sheet ? `<div class="scrim" data-close>${vCandidates(sheet)}</div>` : "");
+    root.innerHTML = viewApp() + (sheet ? `<div class="scrim" data-close>${vCandidates(sheet)}</div>` : "") + (edit ? `<div class="scrim" data-close>${vProjectForm(edit)}</div>` : "");
   }
   document.body.classList.toggle("animate", firstPaint && D.loaded);
   if (D.loaded) firstPaint = false;
@@ -52,19 +59,30 @@ sb.auth.onAuthStateChange((event, session) => {
 });
 // Telefonda başvuru ya da doğrulama seçilince doğrudan forma in
 const toForm = () => { if (innerWidth < 960 && /^#(basvuru|dogrulama)/.test(location.hash)) document.getElementById("icerik")?.scrollIntoView(); else window.scrollTo({ top: 0 }); };
-window.addEventListener("hashchange", () => { applied = false; verifyMail = null; render(); toForm(); });
+window.addEventListener("hashchange", () => { applied = false; verifyMail = null; kvkkSent = false; authMsg = ""; sheet = edit = null; render(); toForm(); pageEvents(); });
+async function pageEvents() {
+  if (location.hash !== "#destek") return;
+  try { E.list = await loadPublicEvents(); } catch { E.list = []; }
+  render();
+}
 
 // ---------- olaylar ----------
 document.addEventListener("click", async e => {
-  if (e.target.classList?.contains("scrim")) { sheet = null; M.open = false; render(); return; }
+  if (e.target.classList?.contains("scrim")) { sheet = edit = null; M.open = false; render(); return; }
   const t = e.target.closest("button,a,[data-unit]");
   if (!t) return;
   const d = t.dataset;
   try {
     if (approved() && await meetClick(d, toast)) { render(); return; }
-    if (d.close !== undefined) { sheet = null; render(); }
+    if (d.founderWa || t.closest("[data-founder-wa]")) {
+      const id = t.closest("[data-founder-wa]").dataset.founderWa; // WhatsApp yeni sekmede açılır; davet işaretlenir
+      await procClick({ founder: id, v: "davet" }, toast); render(); return;
+    }
+    if (approved() && await procClick(d, toast)) { render(); return; }
+    if (d.close !== undefined) { sheet = edit = null; render(); }
+    else if (d.edit) { edit = d.edit; render(); }
     else if (d.auth) { authMode = d.auth; authMsg = ""; render(); }
-    else if (d.nav === "logout") { await sb.auth.signOut(); location.hash = ""; }
+    else if (d.nav === "logout") { await sb.auth.signOut(); authMode = "login"; location.hash = ""; }
     else if (d.nav === "reload") refresh();
     else if (d.nav === "apply-again") { applied = false; render(); }
     else if (d.nav === "home") { e.preventDefault(); location.hash = ""; render(); }
@@ -83,14 +101,18 @@ document.addEventListener("click", async e => {
     else if (d.match) await toggleMatch(d.project, d.match);
     else if (d.team) await toggleTeam(d.team);
     else if (d.approve) {
-      const { error } = await sb.from("people").update({ onayli: true }).eq("id", d.approve); if (error) throw error;
-      byId(d.approve).onayli = true; toast("Başvuru onaylandı, listelere eklendi"); render();
+      const { error } = await sb.from("people").update({ onayli: true, basvuru_durum: "yeni", ilk_temas_at: byId(d.approve).ilk_temas_at || new Date().toISOString() }).eq("id", d.approve); if (error) throw error;
+      Object.assign(byId(d.approve), { onayli: true, basvuru_durum: "yeni", ilk_temas_at: byId(d.approve).ilk_temas_at || new Date().toISOString() }); toast("Başvuru onaylandı, listelere eklendi"); render();
     } else if (d.delete) {
-      if (!confirm("Bu başvuru kalıcı olarak silinecek. Emin misiniz?")) return;
+      if (!confirm("Bu kayıt kalıcı olarak silinecek. Emin misiniz?")) return;
       const { error } = await sb.from("people").delete().eq("id", d.delete); if (error) throw error;
-      D.people = D.people.filter(p => p.id !== d.delete); toast("Başvuru silindi"); render();
+      D.people = D.people.filter(p => p.id !== d.delete); D.matches = D.matches.filter(m => m.person_id !== d.delete && m.project_id !== d.delete); D.team = D.team.filter(x => x.person_id !== d.delete); toast("Kayıt silindi"); render();
     } else if (d.act === "copy") copyTeam();
     else if (d.act === "csv") downloadCsv();
+    else if (d.act === "report") { await navigator.clipboard.writeText(reportText()); toast("Rapor kopyalandı"); }
+    else if (d.act === "reportcsv") saveCsv(reportRows(), "kopru-durumu.csv");
+    else if (d.act === "copyplan") { await navigator.clipboard.writeText(PLAN); toast("Şablon kopyalandı"); }
+    else if (d.act === "saveplan") save("\ufeff" + PLAN, "etwinning-proje-plani.txt", "text/plain");
     else if (d.act === "copymail") { await navigator.clipboard.writeText(verifyMail?.body || ""); toast("E-posta metni kopyalandı"); }
     else if (d.nav === "verify-again") { verifyMail = null; render(); }
     else if (d.act === "copylink") { e.preventDefault(); await navigator.clipboard.writeText(t.textContent); toast("Başvuru bağlantısı kopyalandı"); }
@@ -99,13 +121,14 @@ document.addEventListener("click", async e => {
 
 document.addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target.dataset?.unit) { e.preventDefault(); e.target.click(); }
-  if (e.key === "Escape" && (sheet || M.open)) { sheet = null; M.open = false; render(); }
+  if (e.key === "Escape" && (sheet || edit || M.open)) { sheet = edit = null; M.open = false; render(); }
 });
 
 document.addEventListener("change", async e => {
   const t = e.target;
   try {
     if (t.dataset.draft) { if (meetDraftInput(t)) render(); return; }
+    if (approved() && await procChange(t, toast)) { render(); return; }
     if (t.id === "unit") { S.unit = t.value; render(); }
     else if (t.id === "brans") { F.brans = t.value; render(); }
     else if (t.id === "pot") { F.pot = t.checked; render(); }
@@ -145,6 +168,9 @@ document.addEventListener("submit", async e => {
   try {
     if (form.id === "authForm") await submitAuth(form.dataset.mode, f);
     else if (form.id === "applyForm") await submitApply(f);
+    else if (form.id === "projectForm") { await submitProject(form.dataset.id, f); edit = null; toast("Proje kaydedildi"); render(); }
+    else if (form.id === "eventForm") { await submitEvent(f); toast("Etkinlik takvime eklendi"); render(); }
+    else if (form.id === "kvkkForm") { await submitRequest(f); kvkkSent = true; render(); document.getElementById("talT")?.scrollIntoView(); }
     else if (form.id === "verifyForm") { verifyMail = mailText(f); location.href = mailHref(verifyMail); render(); toForm(); }
     else if (form.id === "meetForm") { await submitMeeting(); toast("Oylama başlatıldı. Temsilciler artık saat seçebilir"); render(); }
   } catch (err) { fail(err); }
@@ -176,8 +202,10 @@ async function submitApply(f) {
   const founder = f.tur === "kurucu";
   const row = {
     tur: f.tur, kademe: f.kademe, il: f.il.trim(), ilce: f.ilce.trim(), ad: f.ad.trim(), tel: normTel(f.tel),
+    eposta: f.eposta.trim().toLowerCase(), esep: f.esep, kvkk_onay: true,
     okul: f.okul.trim(), brans: f.brans.trim(), deneyim: +f.deneyim, katilim: true, kaynak: "form", onayli: false,
-    ...(founder ? { tema: f.tema || null, konu: f.konu.trim() || null, kurucu_once: !!f.kurucu_once, ortak: f.ortak.trim() || "Hayır" } : {}),
+    ...(founder ? { tema: f.tema || null, konu: f.konu.trim() || null, kurucu_once: !!f.kurucu_once, ortak: f.ortak.trim() || null, ortak_durum: f.ortak_durum,
+      yas_grubu: f.yas_grubu, proje_dili: f.proje_dili, baslangic: f.baslangic || null, kontenjan: +f.kontenjan } : {}),
   };
   if (founder && !row.konu) throw new Error("Proje konusunu yazın.");
   const { error } = await sb.from("people").insert(row);
@@ -204,7 +232,7 @@ async function toggleMatch(pid, id) {
     const { error } = await sb.from("matches").delete().match({ project_id: pid, person_id: id }); if (error) throw error;
     D.matches = D.matches.filter(m => !(m.project_id === pid && m.person_id === id));
   } else {
-    const row = { project_id: pid, person_id: id, by_user: D.session.user.id };
+    const row = { project_id: pid, person_id: id, by_user: D.session.user.id, durum: "onerildi" };
     const { error } = await sb.from("matches").insert(row); if (error) throw error;
     D.matches.push(row);
   }
@@ -225,12 +253,19 @@ async function copyTeam() {
 function downloadCsv() {
   const head = ["Ad Soyad", "Rol", "Kademe", "İl", "İlçe", "Okul", "Branş / Proje", "Deneyim", "Telefon"];
   const rows = myTeam().map(p => [p.ad, p.tur === "kurucu" ? "Kurucu" : "Öğretmen", p.kademe, p.il, p.ilce, p.okul, p.konu || p.brans, expTxt(p.deneyim), p.tel]);
-  const txt = "\ufeff" + [head, ...rows].map(r => r.map(x => { let v = String(x ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; }).join(";")).join("\n");
+  saveCsv([head, ...rows], `mentor-ekibi-${myUnit().key.replace(/\s+/g, "")}.csv`);
+}
+function saveCsv(all, name) {
+  const txt = "\ufeff" + all.map(r => r.map(x => { let v = String(x ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; }).join(";")).join("\n");
+  save(txt, name, "text/csv");
+}
+function save(txt, name, type) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
-  a.download = `mentor-ekibi-${myUnit().key.replace(/\s+/g, "")}.csv`; a.click();
+  a.href = URL.createObjectURL(new Blob([txt], { type: `${type};charset=utf-8` }));
+  a.download = name; a.click();
 }
 
 const { data } = await sb.auth.getSession();
 D.session = data.session;
 await refresh();
+pageEvents();

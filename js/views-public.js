@@ -1,6 +1,6 @@
 import { esc, units, D } from "./store.js";
 import { bridgeGrid } from "./map.js";
-import { THEMES, THEME_TITLE, OTHER_CITIES } from "./config.js";
+import { THEMES, THEME_TITLE, OTHER_CITIES, ESEP_STATES, PARTNER_STATES, AGE_GROUPS, LANGS } from "./config.js";
 
 export const skip = `<a class="skip" href="#icerik" data-skip>İçeriğe geç</a>`;
 export const brand = () => `<a class="brand" href="#" data-nav="home" aria-label="Destek Köprüsü ana sayfa">
@@ -33,6 +33,14 @@ const themeSection = () => `<section class="theme" aria-labelledby="temaT">
   <p class="theme-src"><a href="https://school-education.ec.europa.eu/en/etwinning/future-ready-schools" target="_blank" rel="noopener">Temanın Avrupa Okul Eğitimi Platformu'ndaki sayfası</a></p>
 </section>`;
 
+// Önümüzdeki 12 ay; kayıtlı değer listede yoksa başa eklenir
+export function monthOpts(val = "") {
+  const d = new Date(), l = Array.from({ length: 12 }, (_, i) => { const x = new Date(d.getFullYear(), d.getMonth() + i, 15);
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`; });
+  if (val && !l.includes(val)) l.unshift(val);
+  return `<option value="">Henüz belli değil</option>${opts(l.map(m => [m, new Date(m + "-15").toLocaleDateString("tr-TR", { month: "long", year: "numeric" })]), val)}`;
+}
+export const opts = (list, val = "") => list.map(([k, t]) => `<option value="${k}" ${k === val ? "selected" : ""}>${esc(t)}</option>`).join("");
 const unitOptions = (val = "") => `<optgroup label="Ankara">${units().filter(u => u.il === "Ankara").map(u =>
   `<option ${u.key === val ? "selected" : ""}>${esc(u.key)}</option>`).join("")}</optgroup>
   <optgroup label="Diğer iller">${units().filter(u => u.il !== "Ankara").map(u =>
@@ -42,25 +50,28 @@ export const ESEP_URL = "https://school-education.ec.europa.eu/tr/etwinning";
 const ext = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
 export const esepLink = (cls = "") => `<a class="esep ${cls}" href="${ESEP_URL}" target="_blank" rel="noopener">eTwinning ESEP'e git ${ext}<span class="sr"> (yeni sekmede açılır)</span></a>`;
 
+export const publicFoot = () => `<footer class="foot"><img src="img/logo.jpg" alt="" width="36" height="36"><p>Ankara, Kırşehir ve Artvin eTwinning destek köprüleri için hazırlanmıştır.</p><a href="#destek">Destek</a><a href="#kvkk">Kişisel veriler</a>${esepLink()}</footer>`;
+
 export function publicShell(inner, extra = "") {
-  const h = location.hash, apply = h.startsWith("#basvuru"), verify = h === "#dogrulama";
+  const h = location.hash, apply = h.startsWith("#basvuru"), verify = h === "#dogrulama", home = !apply && !verify && h !== "#giris";
   return `<div class="public">
     ${skip}<div class="hero-band">
     <header class="topbar">${brand()}<nav class="toplinks" aria-label="Giriş seçenekleri">
       <a href="#basvuru" class="${apply ? "on" : ""}">Başvuru</a>
       <a href="#dogrulama" class="${verify ? "on" : ""}">ESEP doğrulama</a>
-      <a href="#" class="${apply || verify ? "" : "on"}">Temsilci girişi</a>${esepLink("top")}</nav></header>
-    <div class="public-grid">
+      <a href="#destek">Destek</a>
+      <a href="#giris" class="${h === "#giris" ? "on" : ""}">Temsilci girişi</a>${esepLink("top")}</nav></header>
+    <div class="public-grid ${home ? "home" : ""}">
       <section class="intro">
         ${crest}
         <h1>Proje kuran öğretmenle projeye katılmak isteyen öğretmeni buluşturuyoruz.</h1>
         <p class="lede">Ankara, Kırşehir ve Artvin'deki ortaokul ve lise eTwinning destek köprüleri için ortak çalışma alanı.
         Her temsilcilik, köprüdeki iki ilçeyle birlikte mentör ekibini burada kurar.</p>
-        <div class="cta">
+        ${home ? "" : `<div class="cta">
           <a href="#basvuru" class="cta-card"><b>Bir projeye katılmak istiyorum</b><span>Size uygun bir proje kurucusuyla eşleşin</span></a>
           <a href="#basvuru-kurucu" class="cta-card gold"><b>Proje kurmak istiyorum</b><span>Projenize köprüden ortak öğretmen bulun</span></a>
-        </div>
-        <p class="cta-esep">ESEP hesabınız yok ya da okulunuzu değiştirdiniz mi? <a href="#dogrulama">Hesap rehberi ve okul doğrulama</a></p>
+        </div>`}
+        ${home ? "" : `<p class="cta-esep">ESEP hesabınız yok ya da okulunuzu değiştirdiniz mi? <a href="#dogrulama">Hesap rehberi ve okul doğrulama</a></p>`}
       </section>
       <section class="panel" id="icerik" tabindex="-1">${inner}</section>
     </div></div>
@@ -69,8 +80,8 @@ export function publicShell(inner, extra = "") {
       <section aria-labelledby="nasilT"><h2 id="nasilT" class="sec-t">Nasıl çalışır</h2>
         <ol class="steps">
           <li><b>Öğretmen başvurur</b><span>Projeye katılmak ya da proje kurmak için formu doldurur.</span></li>
-          <li><b>Temsilci eşleştirir</b><span>Köprüdeki kurucularla deneyim ve ilçeye göre buluşturur.</span></li>
-          <li><b>Mentör ekibi toplanır</b><span>Üç ilçe ortak saati oylar, toplantı takvime düşer.</span></li>
+          <li><b>Temsilci sizi arar</b><span>Kademe, ilçe ve deneyiminize uygun projeyi önerir.</span></li>
+          <li><b>Proje ESEP'te başlar</b><span>Kurucu sizi projeye ekler, TwinSpace açılır. Köprünüzdeki mentörler yanınızda olur.</span></li>
         </ol></section>
       <section aria-labelledby="kopruT"><h2 id="kopruT" class="sec-t">Destek köprüleri</h2>
         <h3 class="sub-t">Ankara'daki sekiz köprü</h3>
@@ -78,9 +89,20 @@ export function publicShell(inner, extra = "") {
         <h3 class="sub-t">Köprülerde yer alan diğer iller</h3>
         <ul class="cities">${OTHER_CITIES.map(c => `<li><b>${esc(c)}</b><span>İl temsilciliği, ortaokul ve lise</span></li>`).join("")}</ul></section>
     </div>
-    <footer class="foot"><img src="img/logo.jpg" alt="" width="36" height="36"><p>Ankara, Kırşehir ve Artvin eTwinning destek köprüleri için hazırlanmıştır.</p>${esepLink()}</footer>
+    ${publicFoot()}
   </div>`;
 }
+
+// Açılış: önce öğretmen
+export const viewHome = () => publicShell(`
+    <h2>Öğretmen misiniz? Buradan başlayın</h2>
+    <p class="hint">Hesap açmanız gerekmez. Size uygun olanı seçin.</p>
+    <div class="start">
+      <a href="#basvuru" class="start-card"><b>Bir projeye katılmak istiyorum</b><span>İlk projeniz de olabilir. Size uygun bir kurucuyla buluşturalım.</span></a>
+      <a href="#basvuru-kurucu" class="start-card gold"><b>Proje kurmak istiyorum</b><span>Köprülerde kurucu öğretmen aranıyor. Ortaklarınızı birlikte bulalım.</span></a>
+      <a href="#dogrulama" class="start-card line"><b>ESEP hesabı için yardım istiyorum</b><span>Kayıt, okul ekleme ve okul değişikliği adımları.</span></a>
+    </div>
+    <p class="aside">İlçe ya da il temsilcisi misiniz? <a href="#giris">Temsilci girişi</a></p>`);
 
 export function viewAuth(mode, msg = "") {
   const signup = mode === "signup";
@@ -105,17 +127,20 @@ export function viewAuth(mode, msg = "") {
 
 export function viewApply(done = false, founder = false) {
   if (done) return publicShell(`<div class="done"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path d="M14 25l7 7 13-15"/></svg>
-    <h2>Başvurunuz alındı</h2><p class="hint">İlçe temsilciniz başvurunuzu inceleyip sizinle iletişime geçecek.</p>
+    <h2>Başvurunuz alındı</h2><p class="hint">İlçe temsilciniz başvurunuzu inceleyip sizinle iletişime geçecek. Bu arada ESEP hesabınızı hazırlayabilirsiniz.</p>
+    <a class="btn primary" href="#dogrulama">ESEP hesap rehberi</a>
     <button class="btn ghost" data-nav="apply-again">Yeni başvuru yap</button></div>`);
   return publicShell(`
     <h2>eTwinning projelerine katılın</h2>
-    <p class="hint">Listelerde adınız yoksa bile başvurabilirsiniz. Bilgileriniz sadece ilçe temsilcileriyle paylaşılır.</p>
+    <p class="hint">Listelerde adınız yoksa bile başvurabilirsiniz. Bilgilerinizi Ankara, Kırşehir ve Artvin köprülerindeki onaylı temsilciler görür.</p>
     <form id="applyForm" class="stack${founder ? " is-founder" : ""}" novalidate>
       <fieldset class="choice"><legend>Ne yapmak istiyorsunuz?</legend>
         <label><input type="radio" name="tur" value="katilimci" ${founder ? "" : "checked"}><span>Bir projeye katılmak</span></label>
         <label><input type="radio" name="tur" value="kurucu" ${founder ? "checked" : ""}><span>Proje kurmak</span></label></fieldset>
       <div class="two"><label>Adınız soyadınız<input name="ad" required minlength="3" autocomplete="name"></label>
       <label>Telefon<input name="tel" type="tel" required inputmode="tel" maxlength="14" placeholder="05xx xxx xx xx" autocomplete="tel"></label></div>
+      <label>E-posta<input name="eposta" type="email" required maxlength="160" autocomplete="email">
+        <small>ESEP hesabınız varsa oradaki adresi yazın.</small></label>
       <div class="two"><label>İl<input name="il" required value="Ankara" list="ilList" autocomplete="off"></label>
       <label>İlçe<input name="ilce" required list="ilceList"></label></div>
       <datalist id="ilList">${["Ankara", ...OTHER_CITIES].map(i => `<option>${i}</option>`).join("")}</datalist>
@@ -125,6 +150,8 @@ export function viewApply(done = false, founder = false) {
       <label>Branşınız<input name="brans" required minlength="2" maxlength="80"></label></div>
       <label>Daha önce kaç eTwinning projesinde yer aldınız?<select name="deneyim">
         <option value="0">Hiç yer almadım</option><option>1</option><option>2</option><option>3</option><option value="4">4 ve daha fazla</option></select></label>
+      <label>ESEP (eTwinning) üyeliğiniz<select name="esep" required><option value="">Seçin</option>${opts(ESEP_STATES)}</select>
+        <small>Hesabınız yoksa başvurabilirsiniz. <a href="#dogrulama">Kayıt rehberi</a></small></label>
       <div class="founder-only stack">
         <label>Projenizin teması<select name="tema" data-founder-required><option value="">Bir alan seçin</option>
           ${THEMES.map(t => `<option value="${t.key}">${esc(t.ad)}</option>`).join("")}</select>
@@ -132,9 +159,16 @@ export function viewApply(done = false, founder = false) {
         <label>Projenizin konusu<textarea name="konu" rows="4" minlength="20" maxlength="1500" data-founder-required placeholder="Projenizi birkaç cümleyle anlatın"></textarea>
           <small class="count" data-count="konu">0 / 1500</small></label>
         <div class="two"><label>Daha önce proje kurdunuz mu?<select name="kurucu_once"><option value="">Hayır</option><option value="1">Evet</option></select></label>
-        <label>Yabancı ortağınız var mı?<input name="ortak" placeholder="Hayır ya da ülke adı"></label></div>
+        <label>Ortak durumu<select name="ortak_durum">${opts(PARTNER_STATES)}</select></label></div>
+        <label>Yabancı ortağınızın ülkesi<input name="ortak" maxlength="120" placeholder="Henüz yoksa boş bırakın">
+          <small>Kalite Etiketi için kurucu ortağınızın başka bir ülkeden olması gerekir.</small></label>
+        <div class="two"><label>Öğrencilerin yaş grubu<select name="yas_grubu">${AGE_GROUPS.map(a => `<option>${a}</option>`).join("")}</select></label>
+        <label>Proje dili<select name="proje_dili">${LANGS.map(a => `<option>${a}</option>`).join("")}</select></label></div>
+        <div class="two"><label>Başlangıç ayı<select name="baslangic">${monthOpts()}</select></label>
+        <label>Türkiye'den kaç okul arıyorsunuz?<select name="kontenjan">${[1, 2, 3, 4, 5].map(n => `<option ${n === 4 ? "selected" : ""}>${n}</option>`).join("")}</select>
+          <small>Bir projede en fazla 6 okul olabilir.</small></label></div>
       </div>
-      <label class="consent"><input type="checkbox" name="onay" required> Bilgilerimin eTwinning destek köprüsü temsilcileriyle paylaşılmasını kabul ediyorum.</label>
+      <label class="consent"><input type="checkbox" name="onay" required> <span><a href="#kvkk" target="_blank">Aydınlatma metnini</a> okudum. Bilgilerimin eTwinning destek köprüsü temsilcileriyle paylaşılmasını ve benimle iletişime geçilmesini kabul ediyorum.</span></label>
       <button class="btn primary" type="submit">Başvuruyu gönder</button>
     </form>`);
 }

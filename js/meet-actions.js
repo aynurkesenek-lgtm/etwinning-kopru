@@ -55,7 +55,10 @@ function addSlot(k, toast) {
 export function meetDraftInput(el) {
   if (!el.dataset.draft || !M.draft) return false;
   const k = el.dataset.draft;
-  M.draft[k] = k === "bridge" ? (el.value === "" ? null : +el.value) : el.value;
+  if (k === "bridge") {
+    const il = el.value.startsWith("il:") ? el.value.slice(3) : null;
+    M.draft.il = il; M.draft.bridge = il || el.value === "" ? null : +el.value;
+  } else M.draft[k] = el.value;
   return k === "date" || k === "bridge"; // bu alanlar formun görünümünü değiştirir
 }
 
@@ -63,7 +66,7 @@ export async function submitMeeting() {
   const d = M.draft;
   if (d.slots.length < 1) throw new Error("En az bir aday saat ekleyin.");
   const { data, error } = await sb.from("meetings").insert({
-    title: d.title.trim(), bridge: d.bridge, place: d.place.trim() || null, agenda: d.agenda.trim() || null,
+    title: d.title.trim(), bridge: d.bridge, il: d.il || null, place: d.place.trim() || null, agenda: d.agenda.trim() || null,
     duration_min: +d.duration, created_by: D.session.user.id,
   }).select().single();
   if (error) throw error;
@@ -89,7 +92,7 @@ async function vote(sid) {
 
 function inviteText(m) {
   const s = finalSlot(m);
-  const reps = bridgeReps(m.bridge);
+  const reps = bridgeReps(m.bridge, m.il);
   const lines = reps.map(r => {
     const team = D.team.filter(t => t.owner === r.user_id).map(t => D.people.find(p => p.id === t.person_id)?.ad).filter(Boolean);
     return `• ${r.birim || ""}: ${r.ad || r.email}${team.length ? ` + ${team.join(", ")}` : ""}`;

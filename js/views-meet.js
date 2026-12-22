@@ -1,6 +1,6 @@
-import { BRIDGES, LINE_COLORS } from "./config.js";
+import { BRIDGES, LINE_COLORS, OTHER_CITIES } from "./config.js";
 import {
-  D, esc, unitName, myUnit, isAdmin, bridgeReps, slotsOf, voteOf, slotScore, finalSlot, nextBridgeMeeting,
+  D, esc, unitName, myUnit, isAdmin, bridgeReps, meetingForUnit, slotsOf, voteOf, slotScore, finalSlot, nextBridgeMeeting,
 } from "./store.js";
 
 // Planlayıcı durumu: liste kapsamı ve yeni toplantı taslağı
@@ -11,7 +11,7 @@ export const dayName = iso => fmt(iso, { weekday: "long" });
 export const dateTxt = iso => fmt(iso, { day: "numeric", month: "long" });
 export const timeTxt = iso => fmt(iso, { hour: "2-digit", minute: "2-digit" });
 export const longTxt = iso => `${dateTxt(iso)} ${dayName(iso)}, ${timeTxt(iso)}`;
-const bridgeLabel = b => b === null ? "Ankara geneli" : `Köprü ${b + 1}`;
+const meetLabel = m => m.bridge !== null ? `Köprü ${m.bridge + 1}` : m.il ? `${esc(m.il)} geneli` : "Üç il geneli";
 const bridgeColor = b => b === null ? "#172036" : LINE_COLORS[b];
 const repName = uid => { const p = D.profiles.find(x => x.user_id === uid); return p ? (p.ad || p.email) : "Ayrılmış temsilci"; };
 const owns = m => m.created_by === D.session.user.id || isAdmin();
@@ -40,7 +40,7 @@ export function meetingStatus(u) {
 
 export function vMeetings() {
   const u = myUnit();
-  const list = D.meetings.filter(m => M.scope === "hepsi" || m.bridge === u.bridge || m.bridge === null);
+  const list = D.meetings.filter(m => M.scope === "hepsi" || meetingForUnit(m, u));
   return `<div class="team-top"><div><h2>Toplantılar</h2>
       <p class="hint">Aday saatleri önerin; köprüdeki temsilciler uygun olduklarını işaretlesin. En çok katılımın olduğu saati kesinleştirip davet metnini ve takvim dosyasını paylaşın.</p></div>
       <div class="row"><div class="seg" role="group">
@@ -55,10 +55,10 @@ export function vMeetings() {
 
 function meetingBlock(m) {
   const slots = slotsOf(m.id), fin = finalSlot(m), me = D.session.user.id;
-  const reps = bridgeReps(m.bridge);
+  const reps = bridgeReps(m.bridge, m.il);
   const ids = [...new Set([...reps.map(r => r.user_id), m.created_by,
     ...D.votes.filter(v => slots.some(s => s.id === v.slot_id)).map(v => v.user_id)])];
-  if (!ids.includes(me) && (m.bridge === null || reps.some(r => r.user_id === me))) ids.push(me);
+  if (!ids.includes(me) && ((m.bridge === null && !m.il) || reps.some(r => r.user_id === me))) ids.push(me);
   ids.sort((a, b) => (b === me) - (a === me) || repName(a).localeCompare(repName(b), "tr"));
   const best = slots.length ? slots.reduce((a, b) => slotScore(b.id).score > slotScore(a.id).score ? b : a) : null;
   const bestScore = best ? slotScore(best.id).score : 0;
@@ -73,7 +73,7 @@ function meetingBlock(m) {
   };
   return `<article class="meeting ${fin ? "is-final" : ""}" style="--c:${bridgeColor(m.bridge)}">
     <header class="m-head">
-      <div><div class="p-head"><span class="chip line">${bridgeLabel(m.bridge)}</span>
+      <div><div class="p-head"><span class="chip line">${meetLabel(m)}</span>
         <span class="chip ${fin ? "ok" : "gold"}">${fin ? "Kesinleşti" : "Oylamada"}</span></div>
         <h3>${esc(m.title)}</h3>
         <p class="muted">${esc(repName(m.created_by))} planladı. ${Number(m.duration_min) | 0} dakika${m.place ? `. Yer: ${esc(m.place)}` : ""}</p></div>
@@ -111,7 +111,7 @@ export function newDraft() {
   const d = new Date(Date.now() + 864e5);
   const iso = new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   return { title: u.bridge !== null ? `${BRIDGES[u.bridge].map(unitName).join(", ")} mentör toplantısı` : `${u.il} mentör toplantısı`,
-    bridge: u.bridge, place: "", duration: 60, agenda: "Mentör ekiplerinin tanışması\nKurucu adaylarının belirlenmesi\nOrtak proje fikirleri", date: iso, time: "15:30", slots: [] };
+    bridge: u.bridge, il: u.bridge === null ? u.il : null, place: "", duration: 60, agenda: "Mentör ekiplerinin tanışması\nKurucu adaylarının belirlenmesi\nOrtak proje fikirleri", date: iso, time: "15:30", slots: [] };
 }
 
 function vMeetingForm() {
@@ -123,7 +123,8 @@ function vMeetingForm() {
       <label>Toplantı adı<input data-draft="title" value="${esc(d.title)}" required minlength="3" maxlength="120"></label>
       <div class="two"><label>Kimler için?<select data-draft="bridge">
         ${BRIDGES.map((b, i) => `<option value="${i}" ${d.bridge === i ? "selected" : ""}>Köprü ${i + 1}: ${esc(b.map(unitName).join(", "))}</option>`).join("")}
-        <option value="" ${d.bridge === null ? "selected" : ""}>Ankara geneli (tüm temsilciler)</option></select></label>
+        ${["Ankara", ...OTHER_CITIES].map(c => `<option value="il:${c}" ${d.bridge === null && d.il === c ? "selected" : ""}>${c} geneli</option>`).join("")}
+        <option value="" ${d.bridge === null && !d.il ? "selected" : ""}>Üç il geneli (tüm temsilciler)</option></select></label>
       <label>Süre<select data-draft="duration">${[30, 45, 60, 90, 120].map(n => `<option value="${n}" ${+d.duration === n ? "selected" : ""}>${n} dakika</option>`).join("")}</select></label></div>
       <label>Yer ya da çevrim içi bağlantı<input data-draft="place" value="${esc(d.place)}" maxlength="300" placeholder="Örn. Keçiören RAM toplantı salonu ya da Zoom bağlantısı"></label>
       <label>Gündem<textarea data-draft="agenda" rows="4" maxlength="2000">${esc(d.agenda)}</textarea></label>
