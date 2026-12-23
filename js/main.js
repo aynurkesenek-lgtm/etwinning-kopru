@@ -2,7 +2,7 @@ import { sb, S, D, savePref, myUnit, myTeam, approved, byId, loadAll, loadProfil
 import { viewAuth, viewApply, viewPending, viewHome } from "./views-public.js";
 import { viewApp, vCandidates, vProjectForm, F } from "./views-app.js";
 import { viewSupport, viewKvkk, PLAN, E } from "./views-destek.js";
-import { reportText, reportRows, scriptText, mailKey } from "./views-il.js";
+import { reportText, inviteText, reportRows, scriptText, mailKey } from "./views-il.js";
 import { viewTools, viewStatus, updateTools, loadResources, A } from "./views-arac.js";
 import { loadPublicEvents, loadShowcase } from "./store.js";
 import { viewShowcase, V } from "./views-vitrin.js";
@@ -23,6 +23,9 @@ function toast(msg, bad = false) {
 }
 const fail = e => { console.error(e); toast(e?.message?.includes("Failed to fetch") ? "Bağlantı kurulamadı. İnternetinizi kontrol edin." : "İşlem yapılamadı: " + (e?.message || e), true); };
 
+const PAGES = { "#vitrin": "Projeler", "#araclar": "Proje araçları", "#destek": "Destek", "#dogrulama": "ESEP rehberi", "#durum": "Başvuru durumu", "#kvkk": "Kişisel veriler", "#giris": "Temsilci girişi" };
+const pageTitle = () => { const h = location.hash, app = document.querySelector(".app .page-head :is(h1, h2)")?.textContent;
+  const t = app || (h.startsWith("#basvuru") ? "Başvuru" : PAGES[h]); return `${t ? t + " · " : ""}Destek Köprüsü · eTwinning Ankara`; };
 function render() {
   const keepFocus = document.activeElement?.id;
   const pos = document.activeElement?.selectionStart;
@@ -42,6 +45,7 @@ function render() {
   else {
     root.innerHTML = viewApp() + (sheet ? `<div class="scrim" data-close>${vCandidates(sheet)}</div>` : "") + (edit ? `<div class="scrim" data-close>${vProjectForm(edit)}</div>` : "");
   }
+  document.title = pageTitle();
   document.body.classList.toggle("animate", firstPaint && D.loaded);
   if (D.loaded) firstPaint = false;
   if (keepFocus && document.getElementById(keepFocus)) {
@@ -66,7 +70,7 @@ sb.auth.onAuthStateChange((event, session) => {
   if (changed) { D.loaded = false; setTimeout(refresh, 0); }
 });
 // Telefonda başvuru ya da doğrulama seçilince doğrudan forma in
-const toForm = () => { if (innerWidth < 960 && /^#(basvuru|dogrulama)/.test(location.hash)) document.getElementById("icerik")?.scrollIntoView(); else window.scrollTo({ top: 0 }); };
+const toForm = () => window.scrollTo({ top: 0 });
 window.addEventListener("hashchange", () => { applied = false; verifyMail = null; kvkkSent = false; status = null; authMsg = ""; sheet = edit = null; render(); toForm(); pageEvents(); });
 async function pageEvents() {
   if (V.list === null || location.hash === "#vitrin") {
@@ -112,6 +116,7 @@ document.addEventListener("click", async e => {
     else if (d.unit && approved()) { S.unit = d.unit; render(); }
     else if (d.goto === "toplanti") { e.preventDefault(); S.tab = "toplanti"; render(); }
     else if (d.goto === "toplanti-yeni") { e.preventDefault(); S.tab = "toplanti"; M.draft = M.draft || newDraft(); M.open = true; render(); }
+    else if (d.goto === "adaylar") { F.pot = true; S.kapsam = "hepsi"; S.tab = "projeler"; render(); document.getElementById("katilimcilar")?.scrollIntoView(); }
     else if (d.goto === "potansiyel") { e.preventDefault(); F.pot = true; S.tab = "projeler"; render(); document.getElementById("katilimcilar")?.scrollIntoView(); }
     else if (d.cand) { sheet = d.cand; render(); }
     else if (d.match) await toggleMatch(d.project, d.match);
@@ -129,6 +134,7 @@ document.addEventListener("click", async e => {
     } else if (d.act === "copy") copyTeam();
     else if (d.act === "csv") downloadCsv();
     else if (d.act === "report") { await navigator.clipboard.writeText(reportText()); toast("Rapor kopyalandı"); }
+    else if (d.act === "invite") { await navigator.clipboard.writeText(inviteText()); toast("Davet metni kopyalandı"); }
     else if (d.act === "reportcsv") saveCsv(reportRows(), "kopru-durumu.csv");
     else if (d.act === "print") printOnly(d.what);
     else if (d.act === "copyad") { await navigator.clipboard.writeText(document.getElementById("ilanOut").value); toast("İlan kopyalandı"); }

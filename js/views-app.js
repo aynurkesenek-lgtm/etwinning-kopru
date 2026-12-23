@@ -10,6 +10,7 @@ import { icon, avatar, expBars, board } from "./ui.js";
 import { nextBridgeMeeting, finalSlot } from "./store.js";
 import { themeName, THEMES, STAGES, MATCH_STATES, ESEP_STATES, PARTNER_STATES, AGE_GROUPS, LANGS, label } from "./config.js";
 import { vIl } from "./views-il.js";
+import { vGuide } from "./views-kilavuz.js";
 import { normTel } from "./validate.js";
 
 const tel = t => !t ? `<span class="muted">yok</span>` : S.showTel ? `<a class="tel" href="tel:${esc(t)}">${esc(t)}</a>` : `<span class="muted">gizli</span>`;
@@ -28,10 +29,11 @@ const nameOf = uid => { const p = D.profiles.find(x => x.user_id === uid); retur
 
 const TITLES = { projeler: ["Eşleştirme", "Kurucu öğretmenler ve projeye katılmak isteyenler. Kademeyi üstteki sekmeden seçin.", "Eşleştir"],
   ekip: ["Mentör ekibim", "Ortaokul ve lise kademesinden ekibinizi kurun, köprü ilçelerinizle ortak bir toplantı yapın. Öncelik listelerdeki öğretmenlerdedir.", "Ekibim"],
-  toplanti: ["Toplantılar", "Köprü ilçeleriyle ortak saati oylayın", "Toplantı"],
+  toplanti: ["Toplantılar", "Aday saatleri önerin; köprüdeki temsilciler uygun olduklarını işaretlesin. En çok katılımın olduğu saati kesinleştirin.", "Toplantı"],
   basvurular: ["Başvurular", "Formdan gelen başvurular. Onayladığınız kişi listelere eklenir.", "Başvuru"],
   il: ["İl paneli", "Bütün köprülerin durumu, bekleyen işler, eğitim takvimi ve aylık rapor.", "İl"],
-  yonetim: ["Temsilciler", "Yeni hesaplar onaylanana kadar hiçbir öğretmen bilgisini göremez.", "Hesaplar"] };
+  yonetim: ["Temsilciler", "Yeni hesaplar onaylanana kadar hiçbir öğretmen bilgisini göremez.", "Hesaplar"],
+  kilavuz: ["Kılavuz", "Kim, neyi, ne zaman yapar? Yetkinize göre kısa adımlar.", "Kılavuz"] };
 
 export function viewApp() {
   const u = myUnit();
@@ -41,10 +43,10 @@ export function viewApp() {
     ["basvurular", pending().length]];
   if (seesProvince()) tabs.push(["il", D.requests.filter(r => r.durum === "yeni").length]);
   if (isAdmin()) tabs.push(["yonetim", D.profiles.filter(p => p.rol === "beklemede").length]);
-  const cur = tabs.some(t => t[0] === S.tab) ? S.tab : "projeler";
-  const view = { projeler: vMatch, ekip: vTeam, basvurular: vApplications, yonetim: vAdmin, il: vIl, toplanti: vMeetings }[cur];
+  const cur = S.tab === "kilavuz" || tabs.some(t => t[0] === S.tab) ? S.tab : "projeler";
+  const view = { projeler: vMatch, ekip: vTeam, basvurular: vApplications, yonetim: vAdmin, il: vIl, toplanti: vMeetings, kilavuz: vGuide }[cur];
   const alert = k => ["basvurular", "yonetim", "il"].includes(k);
-  const nav = cls => `<nav class="${cls}" aria-label="Bölümler">${tabs.map(([k, n]) =>
+  const nav = cls => `<nav class="${cls}" aria-label="Bölümler">${(cls === "side-nav" ? [...tabs, ["kilavuz", 0]] : tabs).map(([k, n]) =>
     `<button type="button" data-tab="${k}" ${cur === k ? `aria-current="page"` : ""}>${icon(k)}<span class="nl">${TITLES[k][cls === "bottom-nav" ? 2 : 0]}</span>
       ${n ? `<span class="n ${alert(k) ? "alert" : ""}">${n}</span>` : ""}</button>`).join("")}</nav>`;
   return `${skip}<div class="app">
@@ -58,10 +60,11 @@ export function viewApp() {
         <button class="icon-btn" data-nav="logout" aria-label="Çıkış yap" title="Çıkış yap">${icon("cikis")}</button></div>
     </aside>
     <div class="main">
-      <header class="topbar mobile-only">${brand()}<span class="row"><a class="btn ghost sm" href="#anasayfa">Ana sayfa</a><button class="btn ghost sm" data-nav="logout">Çıkış</button></span></header>
-      ${cur === "il" || cur === "yonetim" ? "" : hero(u)}
+      <header class="topbar mobile-only">${brand()}<span class="top-acts"><a class="icon-btn" href="#anasayfa" aria-label="Ana sayfa" title="Ana sayfa">${icon("ev")}</a><button class="icon-btn" data-tab="kilavuz" aria-label="Kılavuz" title="Kılavuz">${icon("kilavuz")}</button><button class="icon-btn" data-nav="logout" aria-label="Çıkış yap" title="Çıkış yap">${icon("cikis")}</button></span></header>
+      ${cur === "projeler" ? hero(u) : ""}
       <div class="page-head">
-        <div><h2>${TITLES[cur][0]}</h2><p>${TITLES[cur][1]}</p></div>
+        <div>${cur === "projeler" ? `<h2>${TITLES[cur][0]}</h2>` : `<h1>${TITLES[cur][0]}</h1>`}<p>${TITLES[cur][1]}</p></div>
+        ${cur === "ekip" || cur === "toplanti" ? unitPick(u, "Temsilcilik") : ""}
         ${cur === "projeler" ? `<div class="filters">${seg("kapsam", [["ilce", "İlçem"], ["kopru", "Köprüm"], ["il", "Tüm il"], ["hepsi", "Herkes"]])}</div>` : ""}
       </div>
       <main class="content" id="icerik" tabindex="-1">${view()}</main>
@@ -87,6 +90,9 @@ function stats(u) {
   ]);
 }
 
+const unitPick = (u, t) => `<label class="unit-pick">${t}
+        <select id="unit">${["Ankara", "Diğer iller"].map(g => `<optgroup label="${g}">${units()
+          .filter(x => (x.il === "Ankara") === (g === "Ankara")).map(x => `<option ${x.key === u.key ? "selected" : ""}>${esc(x.key)}</option>`).join("")}</optgroup>`).join("")}</select></label>`;
 function hero(u) {
   const bu = bridgeUnits(u);
   const f = founders().filter(p => kademeOk(p) && bu.some(b => inUnit(p, b))).length;
@@ -102,9 +108,7 @@ function hero(u) {
     <div class="hero-text">
       <p class="hello">Merhaba ${esc((D.profile.ad || "").split(" ")[0])}, temsilciliğiniz</p>
       <h1 class="unit-title">${esc(u.key)}</h1>
-      <label class="unit-pick">Başka bir temsilciliğe bakın
-        <select id="unit">${["Ankara", "Diğer iller"].map(g => `<optgroup label="${g}">${units()
-          .filter(x => (x.il === "Ankara") === (g === "Ankara")).map(x => `<option ${x.key === u.key ? "selected" : ""}>${esc(x.key)}</option>`).join("")}</optgroup>`).join("")}</select></label>
+      ${unitPick(u, "Başka bir temsilciliğe bakın")}
       <p class="summary">${summary}</p>
       ${meetingStatus(u)}
     </div>
@@ -324,13 +328,19 @@ function vApplications() {
 // ---------- Yönetim ----------
 function vAdmin() {
   const roles = [["beklemede", "Onay bekliyor"], ["temsilci", "Temsilci"], ["koordinator", "İl koordinatörü"], ["yonetici", "Yönetici"], ["reddedildi", "Reddedildi"]];
-  return `<p class="hint">Temsilci kendi işlerini yürütür. İl koordinatörü ayrıca il panelini görür. Yönetici hesapları, kişisel veri taleplerini ve ayarları da yönetir.</p>
-    <div class="table-wrap"><table><thead><tr><th>Temsilci</th><th>Temsilcilik</th><th>Kayıt</th><th>Durum</th></tr></thead><tbody>
-    ${D.profiles.map(p => `<tr><td><strong>${esc(p.ad || "")}</strong><br><span class="muted">${esc(p.email)}</span></td><td>${esc(p.birim || "")}</td>
-      <td>${new Date(p.created_at).toLocaleDateString("tr-TR")}</td>
-      <td>${p.user_id === D.session.user.id ? "Siz (yönetici)" : `<select data-role="${esc(p.user_id)}" aria-label="Durum">${roles.map(([v, t]) =>
+  const order = p => p.rol === "beklemede" ? 0 : p.rol === "reddedildi" ? 2 : 1;
+  const none = units().filter(u => !D.profiles.some(p => ["temsilci", "koordinator", "yonetici"].includes(p.rol) && p.birim === u.key));
+  const wait = D.profiles.filter(p => p.rol === "beklemede").length;
+  return `<p class="notice ${wait ? "wait" : ""}">${wait ? `<b>${wait} hesap onay bekliyor.</b> Kişiyi tanıyorsanız durumunu seçin.` : "Onay bekleyen hesap yok."} Temsilci kendi işlerini yürütür, il koordinatörü ayrıca il panelini görür, yönetici hesapları ve ayarları da yönetir.</p>
+    <div class="table-wrap kart"><table><thead><tr><th>Temsilci</th><th>Temsilcilik</th><th>Kayıt</th><th>Durum</th></tr></thead><tbody>
+    ${[...D.profiles].sort((a, b) => order(a) - order(b) || trCmp(a.ad || "", b.ad || "")).map(p => `<tr class="${p.rol === "beklemede" ? "bekler" : ""}"><td data-l="Temsilci"><strong>${esc(p.ad || "")}</strong><br><span class="muted">${esc(p.email)}</span></td><td data-l="Temsilcilik">${esc(p.birim || "")}</td>
+      <td data-l="Kayıt">${new Date(p.created_at).toLocaleDateString("tr-TR")}</td>
+      <td data-l="Durum">${p.user_id === D.session.user.id ? "Siz (yönetici)" : `<select data-role="${esc(p.user_id)}" aria-label="Durum">${roles.map(([v, t]) =>
         `<option value="${v}" ${p.rol === v ? "selected" : ""}>${t}</option>`).join("")}</select>`}</td></tr>`).join("")}
-    </tbody></table></div>`;
+    </tbody></table></div>
+    <section class="msec"><h3>Hesabı olmayan temsilcilikler <span class="n">${none.length}</span></h3>
+      ${none.length ? `<p class="muted">Davet metnini kopyalayıp temsilcilere WhatsApp'tan gönderin.</p><ul class="tag-list">${none.map(u => `<li>${esc(u.key)}</li>`).join("")}</ul>
+      <button class="btn primary sm" data-act="invite">Davet metnini kopyala</button>` : `<p class="muted">Bütün temsilciliklerin hesabı var.</p>`}</section>`;
 }
 
 export { nameOf };

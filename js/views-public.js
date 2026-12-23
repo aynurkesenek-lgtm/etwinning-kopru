@@ -52,19 +52,36 @@ const unitOptions = (val = "") => `<optgroup label="Ankara">${units().filter(u =
 const ext = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
 export const esepLink = (cls = "") => `<a class="esep ${cls}" href="${ESEP_URL}" target="_blank" rel="noopener">eTwinning ESEP'e git ${ext}<span class="sr"> (yeni sekmede açılır)</span></a>`;
 
-export const publicFoot = () => `<footer class="foot"><img src="img/logo.jpg" alt="" width="36" height="36"><p>Ankara, Kırşehir ve Artvin eTwinning destek köprüleri için hazırlanmıştır.</p><a href="#durum">Başvuru durumu</a><a href="#destek">Destek</a><a href="#kvkk">Kişisel veriler</a>${esepLink()}</footer>`;
+// Üst menü: geniş ekranda satır, dar ekranda açılır menü
+const LINKS = [["#anasayfa", "Ana sayfa"], ["#vitrin", "Projeler"], ["#basvuru", "Başvuru"], ["#araclar", "Araçlar"], ["#destek", "Destek"], ["#dogrulama", "ESEP rehberi"]];
+export function topbar() {
+  const h = location.hash || "#anasayfa", on = l => h === l || (l === "#basvuru" && h.startsWith("#basvuru"));
+  const links = [...LINKS, ["#giris", loginText()]].map(([l, t]) => `<a href="${l}" ${on(l) ? `class="on" aria-current="page"` : ""}>${t}</a>`).join("") + esepLink("top");
+  return `<header class="topbar">${brand()}<nav class="toplinks" aria-label="Ana menü">${links}</nav>
+    <details class="mnav"><summary>Menü</summary><nav aria-label="Ana menü">${links}</nav></details></header>`;
+}
+export const publicFoot = () => `<footer class="foot"><div class="foot-in">
+  <div class="foot-id"><img src="img/logo.jpg" alt="" width="48" height="48"><p><b>Destek Köprüsü</b><br>Ankara, Kırşehir ve Artvin eTwinning destek köprüleri için hazırlanmıştır.</p></div>
+  <nav aria-label="Alt menü"><a href="#basvuru">Projeye katıl</a><a href="#basvuru-kurucu">Proje kur</a><a href="#durum">Başvuru durumu</a><a href="#destek">Sık sorulan sorular</a><a href="#kvkk">Kişisel veriler</a>${esepLink()}</nav>
+  <p class="foot-mail"><b>İletişim</b><br><a href="mailto:etwinning.ankaramem@gmail.com">etwinning.ankaramem@gmail.com</a><br><a href="mailto:etwinningankara06@gmail.com">etwinningankara06@gmail.com</a></p></div></footer>`;
 
-export function publicShell(inner, extra = "") {
-  const h = location.hash, apply = h.startsWith("#basvuru"), verify = h === "#dogrulama", home = !apply && !verify && h !== "#giris";
+const howAndWhere = () => `<section aria-labelledby="nasilT"><h2 id="nasilT" class="sec-t">Nasıl çalışır</h2>
+        <ol class="steps">
+          <li><b>Öğretmen başvurur</b><span>Projeye katılmak ya da proje kurmak için formu doldurur.</span></li>
+          <li><b>Temsilci sizi arar</b><span>Kademe, ilçe ve deneyiminize uygun projeyi önerir.</span></li>
+          <li><b>Proje ESEP'te başlar</b><span>Kurucu sizi projeye ekler, TwinSpace açılır. Köprünüzdeki mentörler yanınızda olur.</span></li>
+        </ol></section>
+      <section aria-labelledby="kopruT"><h2 id="kopruT" class="sec-t">Destek köprüleri</h2>
+        <h3 class="sub-t">Ankara'daki sekiz köprü</h3>
+        ${bridgeGrid()}
+        <h3 class="sub-t">Köprülerde yer alan diğer iller</h3>
+        <ul class="cities">${OTHER_CITIES.map(c => `<li><b>${esc(c)}</b><span>İl temsilciliği, ortaokul ve lise</span></li>`).join("")}</ul></section>`;
+
+export function publicShell(inner, extra = "", isHome = false) {
+  const home = isHome;
   return `<div class="public">
     ${skip}<div class="hero-band">
-    <header class="topbar">${brand()}<nav class="toplinks" aria-label="Giriş seçenekleri">
-      <a href="#vitrin">Projeler</a>
-      <a href="#basvuru" class="${apply ? "on" : ""}">Başvuru</a>
-      <a href="#araclar">Araçlar</a>
-      <a href="#destek">Destek</a>
-      <a href="#dogrulama" class="${verify ? "on" : ""}">ESEP</a>
-      <a href="#giris" class="${h === "#giris" ? "on" : ""}">${loginText()}</a>${esepLink("top")}</nav></header>
+    ${topbar()}
     <div class="public-grid ${home ? "home" : ""}">
       <section class="intro">
         ${crest}
@@ -79,19 +96,8 @@ export function publicShell(inner, extra = "") {
       </section>
       <section class="panel" id="icerik" tabindex="-1">${inner}</section>
     </div></div>
-    <div class="explain">
-      ${extra}${home ? homeShowcase() : ""}${themeSection()}
-      <section aria-labelledby="nasilT"><h2 id="nasilT" class="sec-t">Nasıl çalışır</h2>
-        <ol class="steps">
-          <li><b>Öğretmen başvurur</b><span>Projeye katılmak ya da proje kurmak için formu doldurur.</span></li>
-          <li><b>Temsilci sizi arar</b><span>Kademe, ilçe ve deneyiminize uygun projeyi önerir.</span></li>
-          <li><b>Proje ESEP'te başlar</b><span>Kurucu sizi projeye ekler, TwinSpace açılır. Köprünüzdeki mentörler yanınızda olur.</span></li>
-        </ol></section>
-      <section aria-labelledby="kopruT"><h2 id="kopruT" class="sec-t">Destek köprüleri</h2>
-        <h3 class="sub-t">Ankara'daki sekiz köprü</h3>
-        ${bridgeGrid()}
-        <h3 class="sub-t">Köprülerde yer alan diğer iller</h3>
-        <ul class="cities">${OTHER_CITIES.map(c => `<li><b>${esc(c)}</b><span>İl temsilciliği, ortaokul ve lise</span></li>`).join("")}</ul></section>
+    <div class="explain ${extra || home ? "" : "bos"}">
+      ${extra}${home ? homeShowcase() + themeSection() + howAndWhere() : ""}
     </div>
     ${publicFoot()}
   </div>`;
@@ -107,7 +113,7 @@ export const viewHome = () => publicShell(`
       <a href="#dogrulama" class="start-card line"><b>ESEP hesabı için yardım istiyorum</b><span>Kayıt, okul ekleme ve okul değişikliği adımları.</span></a>
     </div>
     <p class="aside">Başvurdunuz mu? <a href="#durum">Başvurunuzun durumunu görün</a></p>
-    <p class="aside thin">İlçe ya da il temsilcisi misiniz? <a href="#giris">Temsilci girişi</a></p>`);
+    <p class="aside thin">İlçe ya da il temsilcisi misiniz? <a href="#giris">${loginText()}</a></p>`, "", true);
 
 export function viewAuth(mode, msg = "") {
   if (mode === "forgot") return publicShell(`<h2>Şifrenizi yenileyin</h2><p class="hint">Hesabınızın e-posta adresini yazın, size bir bağlantı gönderelim.</p>

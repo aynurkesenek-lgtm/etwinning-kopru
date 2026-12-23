@@ -41,9 +41,7 @@ export function meetingStatus(u) {
 export function vMeetings() {
   const u = myUnit();
   const list = D.meetings.filter(m => M.scope === "hepsi" || meetingForUnit(m, u));
-  return `<div class="team-top"><div><h2>Toplantılar</h2>
-      <p class="hint">Aday saatleri önerin; köprüdeki temsilciler uygun olduklarını işaretlesin. En çok katılımın olduğu saati kesinleştirip davet metnini ve takvim dosyasını paylaşın.</p></div>
-      <div class="row"><div class="seg" role="group">
+  return `<div class="team-top"><div class="row"><div class="seg" role="group">
         <button data-mscope="kopru" aria-pressed="${M.scope === "kopru"}">Köprüm</button>
         <button data-mscope="hepsi" aria-pressed="${M.scope === "hepsi"}">Tüm toplantılar</button></div>
       <button class="btn primary" data-meet-new>Yeni toplantı planla</button></div></div>
