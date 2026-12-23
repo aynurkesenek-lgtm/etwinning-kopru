@@ -1,6 +1,7 @@
 import { esc, units, D } from "./store.js";
+import { V, titleOf, homeShowcase } from "./views-vitrin.js";
 import { bridgeGrid } from "./map.js";
-import { THEMES, THEME_TITLE, OTHER_CITIES, ESEP_STATES, PARTNER_STATES, AGE_GROUPS, LANGS } from "./config.js";
+import { THEMES, THEME_TITLE, OTHER_CITIES, ESEP_STATES, PARTNER_STATES, AGE_GROUPS, LANGS, ESEP_URL } from "./config.js";
 
 export const skip = `<a class="skip" href="#icerik" data-skip>İçeriğe geç</a>`;
 export const brand = () => `<a class="brand" href="#" data-nav="home" aria-label="Destek Köprüsü ana sayfa">
@@ -46,7 +47,6 @@ const unitOptions = (val = "") => `<optgroup label="Ankara">${units().filter(u =
   <optgroup label="Diğer iller">${units().filter(u => u.il !== "Ankara").map(u =>
   `<option ${u.key === val ? "selected" : ""}>${esc(u.key)}</option>`).join("")}</optgroup>`;
 
-export const ESEP_URL = "https://school-education.ec.europa.eu/tr/etwinning";
 const ext = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
 export const esepLink = (cls = "") => `<a class="esep ${cls}" href="${ESEP_URL}" target="_blank" rel="noopener">eTwinning ESEP'e git ${ext}<span class="sr"> (yeni sekmede açılır)</span></a>`;
 
@@ -57,6 +57,7 @@ export function publicShell(inner, extra = "") {
   return `<div class="public">
     ${skip}<div class="hero-band">
     <header class="topbar">${brand()}<nav class="toplinks" aria-label="Giriş seçenekleri">
+      <a href="#vitrin">Projeler</a>
       <a href="#basvuru" class="${apply ? "on" : ""}">Başvuru</a>
       <a href="#dogrulama" class="${verify ? "on" : ""}">ESEP doğrulama</a>
       <a href="#destek">Destek</a>
@@ -76,7 +77,7 @@ export function publicShell(inner, extra = "") {
       <section class="panel" id="icerik" tabindex="-1">${inner}</section>
     </div></div>
     <div class="explain">
-      ${extra}${themeSection()}
+      ${extra}${home ? homeShowcase() : ""}${themeSection()}
       <section aria-labelledby="nasilT"><h2 id="nasilT" class="sec-t">Nasıl çalışır</h2>
         <ol class="steps">
           <li><b>Öğretmen başvurur</b><span>Projeye katılmak ya da proje kurmak için formu doldurur.</span></li>
@@ -130,10 +131,12 @@ export function viewApply(done = false, founder = false) {
     <h2>Başvurunuz alındı</h2><p class="hint">İlçe temsilciniz başvurunuzu inceleyip sizinle iletişime geçecek. Bu arada ESEP hesabınızı hazırlayabilirsiniz.</p>
     <a class="btn primary" href="#dogrulama">ESEP hesap rehberi</a>
     <button class="btn ghost" data-nav="apply-again">Yeni başvuru yap</button></div>`);
+  const id = decodeURIComponent(location.hash.split("#basvuru-proje-")[1] || ""), wanted = id ? (V.list || []).find(p => p.id === id) : null;
   return publicShell(`
     <h2>eTwinning projelerine katılın</h2>
     <p class="hint">Listelerde adınız yoksa bile başvurabilirsiniz. Bilgilerinizi Ankara, Kırşehir ve Artvin köprülerindeki onaylı temsilciler görür.</p>
-    <form id="applyForm" class="stack${founder ? " is-founder" : ""}" novalidate>
+    ${wanted ? `<p class="flash">Başvurduğunuz proje: ${esc(titleOf(wanted))} <a href="#basvuru">Değiştir</a></p>` : ""}
+    <form id="applyForm" class="stack${founder ? " is-founder" : ""}" novalidate>${wanted ? `<input type="hidden" name="istenen" value="${esc(wanted.id)}">` : ""}
       <fieldset class="choice"><legend>Ne yapmak istiyorsunuz?</legend>
         <label><input type="radio" name="tur" value="katilimci" ${founder ? "" : "checked"}><span>Bir projeye katılmak</span></label>
         <label><input type="radio" name="tur" value="kurucu" ${founder ? "checked" : ""}><span>Proje kurmak</span></label></fieldset>
@@ -146,7 +149,7 @@ export function viewApply(done = false, founder = false) {
       <datalist id="ilList">${["Ankara", ...OTHER_CITIES].map(i => `<option>${i}</option>`).join("")}</datalist>
       <datalist id="ilceList">${units().flatMap(u => u.ilceler || []).map(i => `<option>${esc(i)}</option>`).join("")}</datalist>
       <label>Okulunuz<input name="okul" required minlength="3" maxlength="160"></label>
-      <div class="two"><label>Kademe<select name="kademe"><option>Ortaokul</option><option>Lise</option></select></label>
+      <div class="two"><label>Kademe<select name="kademe"><option>Ortaokul</option><option ${wanted?.kademe === "Lise" ? "selected" : ""}>Lise</option></select></label>
       <label>Branşınız<input name="brans" required minlength="2" maxlength="80"></label></div>
       <label>Daha önce kaç eTwinning projesinde yer aldınız?<select name="deneyim">
         <option value="0">Hiç yer almadım</option><option>1</option><option>2</option><option>3</option><option value="4">4 ve daha fazla</option></select></label>
@@ -167,6 +170,7 @@ export function viewApply(done = false, founder = false) {
         <div class="two"><label>Başlangıç ayı<select name="baslangic">${monthOpts()}</select></label>
         <label>Türkiye'den kaç okul arıyorsunuz?<select name="kontenjan">${[1, 2, 3, 4, 5].map(n => `<option ${n === 4 ? "selected" : ""}>${n}</option>`).join("")}</select>
           <small>Bir projede en fazla 6 okul olabilir.</small></label></div>
+        <label class="consent"><input type="checkbox" name="vitrin" value="1"><span>Projem <a href="#vitrin" target="_blank">vitrinde</a> yayımlanabilir (isteğe bağlı). Konu, kademe, il ve ilçe görünür; adım, okulum ve telefonum görünmez.</span></label>
       </div>
       <label class="consent"><input type="checkbox" name="onay" required> <span><a href="#kvkk" target="_blank">Aydınlatma metnini</a> okudum. Bilgilerimin eTwinning destek köprüsü temsilcileriyle paylaşılmasını ve benimle iletişime geçilmesini kabul ediyorum.</span></label>
       <button class="btn primary" type="submit">Başvuruyu gönder</button>

@@ -47,3 +47,5 @@ export const LANGS = ["İngilizce", "Türkçe", "İngilizce ve Türkçe", "Diğe
 // 1 Haziran 2026'dan sonra kurulan projelerde okul ve öğretmen sınırı
 export const MAX_SCHOOLS = 6, MAX_TEACHERS = 4;
 export const label = (list, k) => list.find(x => x[0] === k)?.[1] || "";
+export const ESEP_URL = "https://school-education.ec.europa.eu/tr/etwinning";
+export const VERIFY_TO = ["etwinning.ankaramem@gmail.com", "etwinningankara06@gmail.com"];

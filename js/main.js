@@ -3,7 +3,8 @@ import { viewAuth, viewApply, viewPending, viewHome } from "./views-public.js";
 import { viewApp, vCandidates, vProjectForm, F } from "./views-app.js";
 import { viewSupport, viewKvkk, PLAN, E } from "./views-destek.js";
 import { reportText, reportRows } from "./views-il.js";
-import { loadPublicEvents } from "./store.js";
+import { loadPublicEvents, loadShowcase } from "./store.js";
+import { viewShowcase, V } from "./views-vitrin.js";
 import { procClick, procChange, submitProject, submitEvent, submitRequest } from "./proc-actions.js";
 import { M, newDraft, longTxt } from "./views-meet.js";
 import { meetClick, meetDraftInput, submitMeeting } from "./meet-actions.js";
@@ -27,6 +28,7 @@ function render() {
   if (location.hash === "#dogrulama") root.innerHTML = viewVerify(verifyMail);
   else if (location.hash.startsWith("#basvuru")) root.innerHTML = viewApply(applied, location.hash === "#basvuru-kurucu");
   else if (location.hash === "#destek") root.innerHTML = viewSupport();
+  else if (location.hash === "#vitrin") root.innerHTML = viewShowcase();
   else if (location.hash === "#kvkk") root.innerHTML = viewKvkk(kvkkSent);
   else if (!D.session && location.hash !== "#giris" && !authMsg) root.innerHTML = viewHome();
   else if (!D.session) root.innerHTML = viewAuth(authMode, authMsg);
@@ -61,6 +63,10 @@ sb.auth.onAuthStateChange((event, session) => {
 const toForm = () => { if (innerWidth < 960 && /^#(basvuru|dogrulama)/.test(location.hash)) document.getElementById("icerik")?.scrollIntoView(); else window.scrollTo({ top: 0 }); };
 window.addEventListener("hashchange", () => { applied = false; verifyMail = null; kvkkSent = false; authMsg = ""; sheet = edit = null; render(); toForm(); pageEvents(); });
 async function pageEvents() {
+  if (V.list === null || location.hash === "#vitrin") {
+    try { V.list = await loadShowcase(); } catch { V.list = V.list || []; }
+    if (location.hash === "#vitrin" || location.hash.startsWith("#basvuru-proje-") || (!D.session && !location.hash)) render();
+  }
   if (location.hash !== "#destek") return;
   try { E.list = await loadPublicEvents(); } catch { E.list = []; }
   render();
@@ -102,7 +108,10 @@ document.addEventListener("click", async e => {
     else if (d.team) await toggleTeam(d.team);
     else if (d.approve) {
       const { error } = await sb.from("people").update({ onayli: true, basvuru_durum: "yeni", ilk_temas_at: byId(d.approve).ilk_temas_at || new Date().toISOString() }).eq("id", d.approve); if (error) throw error;
-      Object.assign(byId(d.approve), { onayli: true, basvuru_durum: "yeni", ilk_temas_at: byId(d.approve).ilk_temas_at || new Date().toISOString() }); toast("Başvuru onaylandı, listelere eklendi"); render();
+      Object.assign(byId(d.approve), { onayli: true, basvuru_durum: "yeni", ilk_temas_at: byId(d.approve).ilk_temas_at || new Date().toISOString() }); const a = byId(d.approve), pr = a.istenen_proje && byId(a.istenen_proje);
+      if (pr && a.tur === "katilimci" && !D.matches.some(m => m.project_id === pr.id && m.person_id === a.id)) {
+        await toggleMatch(pr.id, a.id); toast("Onaylandı ve seçtiği projeye önerildi");
+      } else { toast("Başvuru onaylandı, listelere eklendi"); render(); }
     } else if (d.delete) {
       if (!confirm("Bu kayıt kalıcı olarak silinecek. Emin misiniz?")) return;
       const { error } = await sb.from("people").delete().eq("id", d.delete); if (error) throw error;
@@ -111,6 +120,7 @@ document.addEventListener("click", async e => {
     else if (d.act === "csv") downloadCsv();
     else if (d.act === "report") { await navigator.clipboard.writeText(reportText()); toast("Rapor kopyalandı"); }
     else if (d.act === "reportcsv") saveCsv(reportRows(), "kopru-durumu.csv");
+    else if (d.act === "printrules") { document.body.classList.add("print-rules"); window.print(); document.body.classList.remove("print-rules"); }
     else if (d.act === "copyplan") { await navigator.clipboard.writeText(PLAN); toast("Şablon kopyalandı"); }
     else if (d.act === "saveplan") save("\ufeff" + PLAN, "etwinning-proje-plani.txt", "text/plain");
     else if (d.act === "copymail") { await navigator.clipboard.writeText(verifyMail?.body || ""); toast("E-posta metni kopyalandı"); }
@@ -129,7 +139,10 @@ document.addEventListener("change", async e => {
   try {
     if (t.dataset.draft) { if (meetDraftInput(t)) render(); return; }
     if (approved() && await procChange(t, toast)) { render(); return; }
-    if (t.id === "unit") { S.unit = t.value; render(); }
+    if (t.id === "vKademe") { V.kademe = t.value; render(); }
+    else if (t.id === "vTema") { V.tema = t.value; render(); }
+    else if (t.id === "vBos") { V.bos = t.checked; render(); }
+    else if (t.id === "unit") { S.unit = t.value; render(); }
     else if (t.id === "brans") { F.brans = t.value; render(); }
     else if (t.id === "pot") { F.pot = t.checked; render(); }
     else if (t.id === "showTel") { S.showTel = t.checked; render(); }
@@ -202,10 +215,10 @@ async function submitApply(f) {
   const founder = f.tur === "kurucu";
   const row = {
     tur: f.tur, kademe: f.kademe, il: f.il.trim(), ilce: f.ilce.trim(), ad: f.ad.trim(), tel: normTel(f.tel),
-    eposta: f.eposta.trim().toLowerCase(), esep: f.esep, kvkk_onay: true,
+    eposta: f.eposta.trim().toLowerCase(), esep: f.esep, kvkk_onay: true, istenen_proje: !founder && f.istenen || null,
     okul: f.okul.trim(), brans: f.brans.trim(), deneyim: +f.deneyim, katilim: true, kaynak: "form", onayli: false,
     ...(founder ? { tema: f.tema || null, konu: f.konu.trim() || null, kurucu_once: !!f.kurucu_once, ortak: f.ortak.trim() || null, ortak_durum: f.ortak_durum,
-      yas_grubu: f.yas_grubu, proje_dili: f.proje_dili, baslangic: f.baslangic || null, kontenjan: +f.kontenjan } : {}),
+      yas_grubu: f.yas_grubu, proje_dili: f.proje_dili, baslangic: f.baslangic || null, kontenjan: +f.kontenjan, vitrin: !!f.vitrin } : {}),
   };
   if (founder && !row.konu) throw new Error("Proje konusunu yazın.");
   const { error } = await sb.from("people").insert(row);

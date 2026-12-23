@@ -138,6 +138,13 @@ export function nextBridgeMeeting(bridge) {
 // Bu toplantı temsilciliği ilgilendiriyor mu: kendi köprüsü, kendi ili ya da üç il geneli
 export const meetingForUnit = (m, u) => m.bridge !== null ? m.bridge === u.bridge : !m.il || m.il === u.il;
 
+// Herkese açık proje vitrini: yalnızca onaylı ve yayın izni olan projeler, kişi bilgisi olmadan
+export async function loadShowcase() {
+  const { data, error } = await sb.rpc("vitrin_projeleri");
+  if (error) throw error;
+  return data || [];
+}
+
 // Herkese açık etkinlik takvimi (giriş gerekmez)
 export async function loadPublicEvents() {
   const { data } = await sb.from("etkinlikler").select("id,baslik,aciklama,baslar,yer,baglanti").order("baslar");

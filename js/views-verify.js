@@ -1,10 +1,9 @@
 // ESEP hesap rehberi ve okul doğrulama formu
 import { esc, units } from "./store.js";
-import { OTHER_CITIES } from "./config.js";
-import { publicShell, esepLink, ESEP_URL } from "./views-public.js";
+import { OTHER_CITIES, ESEP_URL, VERIFY_TO } from "./config.js";
+import { publicShell, esepLink } from "./views-public.js";
 
 // Ankara il koordinatörlüğü adresleri; diğer iller kendi koordinatörlüğüne gönderir
-export const VERIFY_TO = ["etwinning.ankaramem@gmail.com", "etwinningankara06@gmail.com"];
 const toFor = il => il.trim().toLocaleLowerCase("tr") === "ankara" ? VERIFY_TO : [];
 
 const GUIDE = [

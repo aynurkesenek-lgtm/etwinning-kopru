@@ -57,6 +57,7 @@ export async function submitProject(id, f) {
   await person(id, {
     tur: "kurucu", tema: f.tema || null, konu: f.konu.trim() || null, ortak_durum: f.ortak_durum, ortak: f.ortak.trim() || null,
     yas_grubu: f.yas_grubu || null, proje_dili: f.proje_dili || null, baslangic: f.baslangic || null, kontenjan: +f.kontenjan, kurucu_davet: null,
+    vitrin: !!f.vitrin, vitrin_baslik: f.vitrin_baslik.trim() || null, vitrin_metin: f.vitrin_metin.trim() || null,
   });
 }
 

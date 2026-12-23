@@ -1,14 +1,14 @@
 // Herkese açık destek sayfası (takvim, sık sorulanlar, proje planı şablonu) ve kişisel veriler sayfası
 import { esc } from "./store.js";
 import { skip, brand, esepLink, publicFoot } from "./views-public.js";
-import { VERIFY_TO } from "./views-verify.js";
-import { MAX_SCHOOLS, MAX_TEACHERS } from "./config.js";
+import { safety, posterTips } from "./views-rehber.js";
+import { MAX_SCHOOLS, MAX_TEACHERS, VERIFY_TO } from "./config.js";
 
 export const E = { list: null }; // herkese açık etkinlikler; null = yükleniyor
 
-const page = (title, lede, body) => `<div class="public">${skip}
+export const page = (title, lede, body) => `<div class="public">${skip}
   <div class="hero-band slim"><header class="topbar">${brand()}<nav class="toplinks" aria-label="Sayfalar">
-    <a href="#basvuru">Başvuru</a><a href="#dogrulama">ESEP doğrulama</a>
+    <a href="#vitrin" class="${location.hash === "#vitrin" ? "on" : ""}">Projeler</a><a href="#basvuru">Başvuru</a><a href="#dogrulama">ESEP doğrulama</a>
     <a href="#destek" class="${location.hash === "#destek" ? "on" : ""}">Destek</a><a href="#giris">Temsilci girişi</a>${esepLink("top")}</nav></header>
     <div class="slim-head"><h1>${title}</h1><p>${lede}</p></div></div>
   <div class="explain" id="icerik" tabindex="-1">${body}</div>${publicFoot()}</div>`;
@@ -69,8 +69,10 @@ Ay | Etkinlik | Karma takım çalışması | Sorumlu okul | Ortak ürün | Kanı
 [ ] Sonuçlar okulda ve çevrede paylaşılacak
 `;
 
-export const viewSupport = () => page("Destek", "Eğitim takvimi, sık sorulan sorular ve projenizi planlamanız için şablon.", `
+export const viewSupport = () => page("Destek", "Eğitim takvimi, e-güvenlik kuralları, afiş ipuçları, sık sorulan sorular ve proje planı şablonu.", `
+  <nav class="jump" aria-label="Bu sayfada">${[["takT", "Takvim"], ["eguvenlik", "E-güvenlik"], ["afis", "Afiş ipuçları"], ["sssT", "Sorular"], ["sabT", "Plan şablonu"]].map(([k, t]) => `<button type="button" data-jump="${k}">${t}</button>`).join("")}</nav>
   <section aria-labelledby="takT"><h2 id="takT" class="sec-t">Eğitim takvimi</h2>${calendar()}</section>
+  ${safety()}${posterTips()}
   <section aria-labelledby="sssT"><h2 id="sssT" class="sec-t">Sık sorulan sorular</h2>
     <div class="faq">${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></section>
   <section aria-labelledby="sabT"><h2 id="sabT" class="sec-t">Proje planı şablonu</h2>
@@ -86,7 +88,7 @@ export const viewKvkk = (sent = false) => page("Kişisel verileriniz", "Başvuru
     <h3>İletişim</h3><p>Sorularınız için eTwinning Ankara il koordinatörlüğüne ${mails} adreslerinden ulaşabilirsiniz.</p>
     <h3>Hangi bilgileri alıyoruz?</h3><p>Ad soyad, telefon, e-posta, il, ilçe, okul, kademe, branş, eTwinning deneyimi, ESEP üyelik durumu ve proje kuracaksanız proje bilgileri. Öğrenci bilgisi istemiyoruz; lütfen yazmayın.</p>
     <h3>Neden alıyoruz?</h3><p>Proje kuran öğretmenlerle projeye katılmak isteyenleri buluşturmak, sizinle iletişime geçmek ve mentör desteğini planlamak için. Bilgiler formu kendi isteğinizle doldurmanız ve onay vermenizle elektronik ortamda toplanır.</p>
-    <h3>Kimler görür?</h3><p>Ankara, Kırşehir ve Artvin köprülerinde görevli, hesabı onaylanmış temsilciler ve site yöneticisi. Eşleştirildiğinizde adınız ve okulunuz proje kurucusuyla da paylaşılabilir. Bilgileriniz sitede herkese açık yayımlanmaz.</p>
+    <h3>Kimler görür?</h3><p>Ankara, Kırşehir ve Artvin köprülerinde görevli, hesabı onaylanmış temsilciler ve site yöneticisi. Eşleştirildiğinizde adınız ve okulunuz proje kurucusuyla da paylaşılabilir. Kişisel bilgileriniz sitede herkese açık yayımlanmaz. Proje kuruyorsanız ve izin verirseniz projenizin konusu, kademesi, ili ve ilçesi vitrinde adınız ve okulunuz olmadan görünür; izninizi istediğiniz zaman geri alabilirsiniz.</p>
     <h3>Nerede tutulur?</h3><p>Bilgiler, Supabase hizmetinin Almanya'daki (Frankfurt) sunucularında saklanır; yani yurt dışında tutulur.</p>
     <h3>Ne kadar saklanır?</h3><p>Kayıtlar her eğitim öğretim yılının sonunda gözden geçirilir, artık gerekmeyenler silinir. Daha önce silinmesini istediğinizde aşağıdaki formu kullanabilirsiniz.</p>
     <h3>Haklarınız</h3><p>KVKK'nın 11. maddesine göre verilerinizin işlenip işlenmediğini öğrenebilir, bilgi isteyebilir, düzeltilmesini ya da silinmesini talep edebilir ve onayınızı geri çekebilirsiniz.</p>

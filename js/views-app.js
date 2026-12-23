@@ -150,7 +150,7 @@ function vProjects() {
         <strong>${esc(pr.ilce)}</strong><span class="s-kademe">${esc(pr.kademe)}</span>
         <span class="s-seats"><b>${st.used}/${st.total}</b> okul yeri dolu</span></div>
       <div class="p-body">
-      <div class="p-head"><span class="chip ${pr.ortak_durum === "var" ? "ok" : pr.ortak_durum === "ulusal" ? "plain" : "warn"}">${esc(label(PARTNER_STATES, pr.ortak_durum || "araniyor"))}${pr.ortak_durum === "var" && partner(pr) ? `: ${esc(partner(pr))}` : ""}</span>${st.left ? "" : `<span class="chip ok">Kontenjan doldu</span>`}${pr.tema ? `<span class="chip theme">${esc(themeName(pr.tema))}</span>` : ""}</div>
+      <div class="p-head"><span class="chip ${pr.ortak_durum === "var" ? "ok" : pr.ortak_durum === "ulusal" ? "plain" : "warn"}">${esc(label(PARTNER_STATES, pr.ortak_durum || "araniyor"))}${pr.ortak_durum === "var" && partner(pr) ? `: ${esc(partner(pr))}` : ""}</span>${st.left ? "" : `<span class="chip ok">Kontenjan doldu</span>`}${pr.vitrin ? `<span class="chip gold">Vitrinde</span>` : ""}${pr.tema ? `<span class="chip theme">${esc(themeName(pr.tema))}</span>` : ""}</div>
       <h3>${esc(pr.konu || "Konu belirtilmemiş")}</h3>
       ${stageBar(pr)}
       ${details(pr) ? `<p class="p-meta">${details(pr)}</p>` : ""}
@@ -194,6 +194,10 @@ export function vProjectForm(id) {
       <label>Proje dili<select name="proje_dili">${sel(LANGS, p.proje_dili)}</select></label></div>
       <div class="two"><label>Başlangıç ayı<select name="baslangic">${monthOpts(p.baslangic || "")}</select></label>
       <label>Türkiye'den aranan okul<select name="kontenjan">${[1, 2, 3, 4, 5].map(n => `<option ${n === (p.kontenjan || 4) ? "selected" : ""}>${n}</option>`).join("")}</select><small>Bir projede en fazla 6 okul olabilir. Yabancı ortak için en az bir yer bırakın.</small></label></div>
+      <fieldset class="slots-builder"><legend>Vitrin</legend>
+        <label class="consent"><input type="checkbox" name="vitrin" value="1" ${p.vitrin ? "checked" : ""}><span>Projeyi herkese açık vitrinde yayımla. <b>Kurucudan yayın onayı aldım.</b></span></label>
+        <label>Vitrin başlığı<input name="vitrin_baslik" maxlength="100" value="${esc(p.vitrin_baslik || "")}" placeholder="Boşsa tema adı görünür"></label>
+        <label>Vitrin metni<textarea name="vitrin_metin" rows="3" maxlength="600" placeholder="Boşsa projenin konusu görünür">${esc(p.vitrin_metin || "")}</textarea><small>Kişi adı, okul adı ve telefon yazmayın.</small></label></fieldset>
       <button class="btn primary" type="submit">Kaydet</button></form></div>`;
 }
 
@@ -300,6 +304,7 @@ function vApplications() {
       ${p.basvuru_durum === "eksik" ? ` <span class="chip warn">Eksik bilgi istendi</span>` : ""}${!p.ilk_temas_at ? ` <span class="chip plain">henüz aranmadı</span>` : ""}
       <h3>${esc(p.ad)}</h3><p class="muted">${esc(p.okul)}, ${esc(p.ilce)} / ${esc(p.il)}. ${esc(p.brans || "")}. ${expTxt(p.deneyim)}. Telefon: ${tel(p.tel)}${p.eposta ? `. E-posta: ${esc(p.eposta)}` : ""}</p>
       ${p.esep ? `<p class="muted">ESEP: ${esc(label(ESEP_STATES, p.esep))}${p.tur === "kurucu" && details(p) ? `. ${details(p)}` : ""}</p>` : ""}
+      ${p.istenen_proje && byId(p.istenen_proje) ? `<p class="p-matched">Vitrinden seçtiği proje: ${esc(byId(p.istenen_proje).vitrin_baslik || String(byId(p.istenen_proje).konu || "").slice(0, 90))} (${esc(byId(p.istenen_proje).ad)}). Onayladığınızda bu projeye önerilir.</p>` : ""}
       ${p.durum_notu ? `<p><b>Not:</b> ${esc(p.durum_notu)}</p>` : ""}
       ${p.konu ? `<p>${esc(p.konu)}</p>` : ""}</div>
       <div class="row"><button class="btn primary sm" data-approve="${esc(p.id)}">Onayla</button>
