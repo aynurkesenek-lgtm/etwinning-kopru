@@ -3,6 +3,7 @@ import { D, esc, units, inUnit, unitName, founders, teachers, pending, seats, ac
 import { BRIDGES, OTHER_CITIES, STAGES, MATCH_STATES } from "./config.js";
 import { board } from "./ui.js";
 import { eventCard, upcoming } from "./views-destek.js";
+import { resCard } from "./views-arac.js";
 
 const DAY = 864e5;
 const accepted = m => m.durum === "kabul" || m.durum === "esepte";
@@ -76,12 +77,45 @@ export function vIl() {
         <label>Açıklama<textarea name="aciklama" rows="2" maxlength="600"></textarea></label>
         <div class="two"><label>Yer<input name="yer" maxlength="160" placeholder="Çevrim içi ya da salon adı"></label><label>Bağlantı<input name="baglanti" type="url" pattern="https://.*" maxlength="400" placeholder="https://"></label></div>
         <button class="btn primary" type="submit">Takvime ekle</button></form></details></section>
+    ${vSources()}${vMail()}
     <section class="msec"><h3>Kişisel veri talepleri <span class="n">${reqs.length}</span></h3>
       ${reqs.length ? `<ul class="apps">${reqs.map(q => `<li style="--c:#B3261E"><div><span class="chip">${{ silme: "Silme", duzeltme: "Düzeltme", bilgi: "Bilgi" }[q.tur] || ""}</span><h3>${esc(q.ad)}</h3>
         <p class="muted">Telefon: ${esc(q.tel)}. ${new Date(q.created_at).toLocaleDateString("tr-TR")}</p>${q.aciklama ? `<p>${esc(q.aciklama)}</p>` : ""}
         ${matching(q).map(p => `<p class="p-matched">Eşleşen kayıt: ${esc(p.ad)}, ${esc(p.okul)}, ${esc(p.ilce)}</p>`).join("") || `<p class="muted">Bu telefonla kayıt bulunamadı.</p>`}</div>
         <div class="row">${q.tur === "silme" ? matching(q).map(p => `<button class="btn ghost sm danger" data-delete="${esc(p.id)}">Kaydı sil</button>`).join("") : ""}<button class="btn primary sm" data-request-done="${esc(q.id)}">Tamamlandı</button></div></li>`).join("")}</ul>` : `<p class="muted">Bekleyen talep yok.</p>`}</section>`;
 }
+// Yeni başvuru postası: Google Apps Script üzerinden, yöneticinin Gmail hesabından gider
+const randKey = () => [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, "0")).join("");
+let draftKey = "";
+export const mailKey = () => D.settings?.bildirim_anahtar || (draftKey ||= randKey());
+export const scriptText = () => `// eTwinning Destek Köprüsü: yeni başvuru bildirimi
+const ANAHTAR = "${mailKey()}";
+function doPost(e) {
+  const v = JSON.parse(e.postData.contents);
+  if (v.anahtar !== ANAHTAR) return ContentService.createTextOutput("yetkisiz");
+  const site = "${location.origin + location.pathname}#giris";
+  const konu = v.deneme ? "Deneme: Destek Köprüsü bildirimi" : "Yeni başvuru: " + v.ilce + ", " + v.kademe;
+  const metin = v.deneme ? "Bildirimler çalışıyor."
+    : v.ilce + " (" + v.il + ") ilçesinden " + v.kademe + " kademesinde bir öğretmen " + v.tur + " için başvurdu.\\n"
+      + "Bekleyen başvuru: " + v.bekleyen + "\\n\\nİncelemek için giriş yapın: " + site;
+  MailApp.sendEmail({ to: v.alicilar.join(","), subject: konu, body: metin, name: "eTwinning Destek Köprüsü" });
+  return ContentService.createTextOutput("tamam");
+}
+`;
+const vSources = () => `<section class="msec"><h3>Videolar ve iyi örnekler</h3><p class="muted">Eklediğiniz kaynaklar herkese açık Araçlar sayfasında görünür.</p>
+  ${D.sources.length ? `<ul class="res-list">${D.sources.map(k => resCard(k, `<button class="btn ghost sm danger" data-source-del="${esc(k.id)}">Sil</button>`)).join("")}</ul>` : ""}
+  <details class="add"><summary>Kaynak ekle</summary><form id="sourceForm" class="stack">
+    <div class="two"><label>Tür<select name="tur"><option value="video">Video</option><option value="ornek">İyi örnek proje</option></select></label><label>Başlık<input name="baslik" required minlength="3" maxlength="140"></label></div>
+    <label>Açıklama<textarea name="aciklama" rows="2" maxlength="600"></textarea></label><label>Bağlantı<input name="baglanti" type="url" maxlength="400" placeholder="https://"></label>
+    <button class="btn primary" type="submit">Ekle</button></form></details></section>`;
+const vMail = () => `<section class="msec"><h3>E-posta bildirimi <span class="chip ${D.settings?.bildirim_url ? "ok" : "warn"}">${D.settings?.bildirim_url ? "açık" : "kurulmadı"}</span></h3>
+  <p class="muted">Yeni başvuru gelince o ilçenin temsilcisine posta gider. Postada öğretmenin adı ve telefonu yer almaz.</p>
+  <details class="add"><summary>Kurulum</summary><ol class="plain setup"><li><a href="https://script.google.com/create" target="_blank" rel="noopener">Yeni bir Apps Script projesi</a> açın, içindeki kodu silin.</li>
+    <li><button class="btn ghost sm" data-act="copyscript">Kodu kopyala</button> düğmesine basıp yapıştırın ve kaydedin.</li>
+    <li><b>Dağıt → Yeni dağıtım → Web uygulaması</b> seçin. Yürüten: <b>Ben</b>, Erişim: <b>Herkes</b>.</li><li>İzin verin, <b>/exec</b> ile biten adresi kopyalayıp aşağıya yapıştırın.</li></ol>
+  <form id="settingsForm" class="stack"><input type="hidden" name="anahtar" value="${esc(mailKey())}"><label>Web uygulaması adresi<input name="url" type="url" value="${esc(D.settings?.bildirim_url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <div class="row"><button class="btn primary" type="submit">Kaydet</button>${D.settings?.bildirim_url ? `<button type="button" class="btn ghost" data-act="testmail">Bana deneme postası gönder</button>` : ""}</div></form></details></section>`;
+
 const last10 = t => String(t || "").replace(/\D/g, "").slice(-10);
 const matching = q => D.people.filter(p => last10(p.tel) && last10(p.tel) === last10(q.tel));
 

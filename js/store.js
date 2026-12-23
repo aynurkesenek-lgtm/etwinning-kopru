@@ -13,7 +13,7 @@ if (S.tab === "ogretmenler") S.tab = "projeler";
 export const savePref = () => localStorage.setItem(PREF, JSON.stringify(
   { unit: S.unit, kademe: S.kademe, kapsam: S.kapsam, tab: S.tab, showTel: S.showTel, aday: S.aday }));
 
-export const D = { session: null, profile: null, people: [], matches: [], team: [], profiles: [], meetings: [], slots: [], votes: [], events: [], requests: [], loaded: false };
+export const D = { session: null, profile: null, people: [], matches: [], team: [], profiles: [], meetings: [], slots: [], votes: [], events: [], requests: [], sources: [], settings: null, loaded: false };
 
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -100,18 +100,20 @@ export async function loadProfile() {
 }
 
 export async function loadAll() {
-  const [people, matches, team, profiles, meetings, slots, votes, events, requests] = await Promise.all([
+  const [people, matches, team, profiles, meetings, slots, votes, events, requests, sources, settings] = await Promise.all([
     all(sb.from("people").select("*").order("ad")),
     all(sb.from("matches").select("*")),
     all(sb.from("team").select("*")),
-    all(sb.from("profiles").select("user_id,email,ad,birim,rol,toplanti,created_at").order("created_at")),
+    all(sb.from("profiles").select("user_id,email,ad,birim,rol,toplanti,listede,created_at").order("created_at")),
     all(sb.from("meetings").select("*").order("created_at", { ascending: false })),
     all(sb.from("meeting_slots").select("*").order("starts_at")),
     all(sb.from("meeting_votes").select("*")),
     all(sb.from("etkinlikler").select("*").order("baslar")),
     isAdmin() ? all(sb.from("kvkk_talepleri").select("*").order("created_at", { ascending: false })) : [],
+    isAdmin() ? all(sb.from("kaynaklar").select("*").order("sira").order("created_at")) : [],
+    isAdmin() ? all(sb.from("ayarlar").select("*")) : [],
   ]);
-  Object.assign(D, { people, matches, team, profiles, meetings, slots, votes, events, requests, loaded: true });
+  Object.assign(D, { people, matches, team, profiles, meetings, slots, votes, events, requests, sources, settings: settings[0] || null, loaded: true });
 }
 
 // ---------- toplantılar ----------

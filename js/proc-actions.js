@@ -14,7 +14,7 @@ const touch = id => byId(id).ilk_temas_at ? {} : { ilk_temas_at: now() };
 export async function procClick(d, toast) {
   if (d.contact) { await person(d.contact, touch(d.contact)); toast("Arandı olarak işaretlendi"); return true; }
   if (d.missing) {
-    const not = prompt("Hangi bilgi eksik? Bu not WhatsApp mesajına eklenir.");
+    const not = prompt("Hangi bilgi eksik? Bu notu öğretmen de görür ve WhatsApp mesajına eklenir.");
     if (!not?.trim()) return true;
     await person(d.missing, { basvuru_durum: "eksik", durum_notu: not.trim().slice(0, 500), ...touch(d.missing) });
     toast("Kaydedildi. WhatsApp düğmesiyle öğretmene yazabilirsiniz"); return true;
@@ -35,6 +35,15 @@ export async function procClick(d, toast) {
     ok(await sb.from("etkinlikler").delete().eq("id", d.eventDel));
     D.events = D.events.filter(e => e.id !== d.eventDel); toast("Etkinlik silindi"); return true;
   }
+  if (d.sourceDel) {
+    if (!confirm("Bu kaynak siteden silinecek. Emin misiniz?")) return true;
+    ok(await sb.from("kaynaklar").delete().eq("id", d.sourceDel));
+    D.sources = D.sources.filter(k => k.id !== d.sourceDel); toast("Kaynak silindi"); return true;
+  }
+  if (d.act === "testmail") {
+    const { data, error } = await sb.rpc("bildirim_dene"); if (error) throw error;
+    toast(`Deneme postası istendi: ${data}`); return true;
+  }
   if (d.requestDone) {
     ok(await sb.from("kvkk_talepleri").update({ durum: "tamamlandi" }).eq("id", d.requestDone));
     D.requests.find(r => r.id === d.requestDone).durum = "tamamlandi"; toast("Talep tamamlandı"); return true;
@@ -43,6 +52,10 @@ export async function procClick(d, toast) {
 }
 
 export async function procChange(el, toast) {
+  if (el.id === "listede") {
+    ok(await sb.from("profiles").update({ listede: el.checked }).eq("user_id", D.profile.user_id));
+    D.profile.listede = el.checked; toast(el.checked ? "Listede görünüyorsunuz" : "Listeden çıkarıldınız"); return true;
+  }
   if (el.dataset.stage) { await person(el.dataset.stage, { asama: el.value }); toast("Proje aşaması güncellendi"); return true; }
   if (el.dataset.mstate) {
     const key = { project_id: el.dataset.project, person_id: el.dataset.mstate };
@@ -72,4 +85,21 @@ export async function submitEvent(f) {
 
 export async function submitRequest(f) {
   ok(await sb.from("kvkk_talepleri").insert({ ad: f.ad.trim(), tel: normTel(f.tel), tur: f.tur, aciklama: f.aciklama.trim() || null }));
+}
+
+export async function submitSource(f) {
+  if (f.baglanti && !f.baglanti.startsWith("https://")) throw new Error("Bağlantı https:// ile başlamalı.");
+  if (f.tur === "video" && !f.baglanti) throw new Error("Videonun bağlantısını yazın.");
+  const { data, error } = await sb.from("kaynaklar").insert({ tur: f.tur, baslik: f.baslik.trim(), aciklama: f.aciklama.trim() || null,
+    baglanti: f.baglanti.trim() || null, sira: D.sources.filter(k => k.tur === f.tur).length }).select().single();
+  if (error) throw error;
+  D.sources.push(data);
+}
+
+export async function submitSettings(f) {
+  const url = f.url.trim();
+  if (url && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) throw new Error("Adres script.google.com ile başlamalı ve /exec ile bitmeli.");
+  const row = { id: true, bildirim_url: url || null, bildirim_anahtar: f.anahtar };
+  ok(await sb.from("ayarlar").upsert(row));
+  D.settings = row;
 }

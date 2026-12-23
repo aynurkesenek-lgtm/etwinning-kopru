@@ -281,7 +281,8 @@ function vTeam() {
       : `<p class="muted">Eşleştirme bölümünün ${k} sekmesinden öğretmen ekleyin.</p>`}</section>`; };
   const mates = D.profiles.filter(p => ["temsilci", "yonetici"].includes(p.rol) && p.user_id !== D.session.user.id
     && bridgeUnits(u).some(b => b.key === p.birim));
-  return `<div class="team-top">
+  return `<label class="check listed"><input type="checkbox" id="listede" ${D.profile.listede ? "checked" : ""}> Adım ve temsilciliğim herkese açık temsilci listesinde görünsün</label>
+    <div class="team-top">
       <div class="meet">${meetingStatus(u)}</div>
     </div>
     <div class="tools"><button class="btn primary sm" data-act="copy" ${team.length ? "" : "disabled"}>WhatsApp için kopyala</button>
@@ -305,6 +306,7 @@ function vApplications() {
       <h3>${esc(p.ad)}</h3><p class="muted">${esc(p.okul)}, ${esc(p.ilce)} / ${esc(p.il)}. ${esc(p.brans || "")}. ${expTxt(p.deneyim)}. Telefon: ${tel(p.tel)}${p.eposta ? `. E-posta: ${esc(p.eposta)}` : ""}</p>
       ${p.esep ? `<p class="muted">ESEP: ${esc(label(ESEP_STATES, p.esep))}${p.tur === "kurucu" && details(p) ? `. ${details(p)}` : ""}</p>` : ""}
       ${p.istenen_proje && byId(p.istenen_proje) ? `<p class="p-matched">Vitrinden seçtiği proje: ${esc(byId(p.istenen_proje).vitrin_baslik || String(byId(p.istenen_proje).konu || "").slice(0, 90))} (${esc(byId(p.istenen_proje).ad)}). Onayladığınızda bu projeye önerilir.</p>` : ""}
+      ${p.takip_kodu ? `<p class="muted">Başvuru kodu: ${esc(p.takip_kodu.slice(0, 4))}-${esc(p.takip_kodu.slice(4))}</p>` : ""}
       ${p.durum_notu ? `<p><b>Not:</b> ${esc(p.durum_notu)}</p>` : ""}
       ${p.konu ? `<p>${esc(p.konu)}</p>` : ""}</div>
       <div class="row"><button class="btn primary sm" data-approve="${esc(p.id)}">Onayla</button>

@@ -50,7 +50,7 @@ const unitOptions = (val = "") => `<optgroup label="Ankara">${units().filter(u =
 const ext = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
 export const esepLink = (cls = "") => `<a class="esep ${cls}" href="${ESEP_URL}" target="_blank" rel="noopener">eTwinning ESEP'e git ${ext}<span class="sr"> (yeni sekmede açılır)</span></a>`;
 
-export const publicFoot = () => `<footer class="foot"><img src="img/logo.jpg" alt="" width="36" height="36"><p>Ankara, Kırşehir ve Artvin eTwinning destek köprüleri için hazırlanmıştır.</p><a href="#destek">Destek</a><a href="#kvkk">Kişisel veriler</a>${esepLink()}</footer>`;
+export const publicFoot = () => `<footer class="foot"><img src="img/logo.jpg" alt="" width="36" height="36"><p>Ankara, Kırşehir ve Artvin eTwinning destek köprüleri için hazırlanmıştır.</p><a href="#durum">Başvuru durumu</a><a href="#destek">Destek</a><a href="#kvkk">Kişisel veriler</a>${esepLink()}</footer>`;
 
 export function publicShell(inner, extra = "") {
   const h = location.hash, apply = h.startsWith("#basvuru"), verify = h === "#dogrulama", home = !apply && !verify && h !== "#giris";
@@ -59,8 +59,9 @@ export function publicShell(inner, extra = "") {
     <header class="topbar">${brand()}<nav class="toplinks" aria-label="Giriş seçenekleri">
       <a href="#vitrin">Projeler</a>
       <a href="#basvuru" class="${apply ? "on" : ""}">Başvuru</a>
-      <a href="#dogrulama" class="${verify ? "on" : ""}">ESEP doğrulama</a>
+      <a href="#araclar">Araçlar</a>
       <a href="#destek">Destek</a>
+      <a href="#dogrulama" class="${verify ? "on" : ""}">ESEP</a>
       <a href="#giris" class="${h === "#giris" ? "on" : ""}">Temsilci girişi</a>${esepLink("top")}</nav></header>
     <div class="public-grid ${home ? "home" : ""}">
       <section class="intro">
@@ -103,9 +104,17 @@ export const viewHome = () => publicShell(`
       <a href="#basvuru-kurucu" class="start-card gold"><b>Proje kurmak istiyorum</b><span>Köprülerde kurucu öğretmen aranıyor. Ortaklarınızı birlikte bulalım.</span></a>
       <a href="#dogrulama" class="start-card line"><b>ESEP hesabı için yardım istiyorum</b><span>Kayıt, okul ekleme ve okul değişikliği adımları.</span></a>
     </div>
-    <p class="aside">İlçe ya da il temsilcisi misiniz? <a href="#giris">Temsilci girişi</a></p>`);
+    <p class="aside">Başvurdunuz mu? <a href="#durum">Başvurunuzun durumunu görün</a></p>
+    <p class="aside thin">İlçe ya da il temsilcisi misiniz? <a href="#giris">Temsilci girişi</a></p>`);
 
 export function viewAuth(mode, msg = "") {
+  if (mode === "forgot") return publicShell(`<h2>Şifrenizi yenileyin</h2><p class="hint">Hesabınızın e-posta adresini yazın, size bir bağlantı gönderelim.</p>
+    ${msg ? `<p class="flash">${esc(msg)}</p>` : ""}
+    <form id="authForm" class="stack" novalidate data-mode="forgot"><label>E-posta<input name="email" type="email" required autocomplete="email"></label>
+      <button class="btn primary" type="submit">Bağlantı gönder</button></form><p class="aside"><button class="linklike" data-auth="login">Girişe dön</button></p>`);
+  if (mode === "newpass") return publicShell(`<h2>Yeni şifrenizi belirleyin</h2>
+    <form id="authForm" class="stack" novalidate data-mode="newpass"><label>Yeni şifre<input name="password" type="password" required minlength="8" autocomplete="new-password"><small>En az 8 karakter</small></label>
+      <button class="btn primary" type="submit">Şifreyi kaydet</button></form>`);
   const signup = mode === "signup";
   return publicShell(`
     <div class="switch" role="tablist">
@@ -123,12 +132,14 @@ export function viewAuth(mode, msg = "") {
         ${signup ? `<small>En az 8 karakter</small>` : ""}</label>
       <button class="btn primary" type="submit">${signup ? "Hesap oluştur" : "Giriş yap"}</button>
     </form>
+    ${signup ? "" : `<p><button class="linklike" data-auth="forgot">Şifremi unuttum</button></p>`}
     <p class="aside">Öğretmen misiniz? Hesap açmanız gerekmez. <a href="#basvuru">Başvuru formunu doldurun.</a></p>`);
 }
 
-export function viewApply(done = false, founder = false) {
+export function viewApply(done = false, founder = false, kod = "") {
   if (done) return publicShell(`<div class="done"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path d="M14 25l7 7 13-15"/></svg>
     <h2>Başvurunuz alındı</h2><p class="hint">İlçe temsilciniz başvurunuzu inceleyip sizinle iletişime geçecek. Bu arada ESEP hesabınızı hazırlayabilirsiniz.</p>
+    ${kod ? `<div class="code-box"><span>Başvuru kodunuz</span><b>${esc(kod.slice(0, 4))}-${esc(kod.slice(4))}</b><button class="btn ghost sm" data-act="copycode">Kodu kopyala</button><small>Kodu saklayın. <a href="#durum">Başvurum ne durumda?</a> sayfasında bu kodla sonucu görürsünüz.</small></div>` : ""}
     <a class="btn primary" href="#dogrulama">ESEP hesap rehberi</a>
     <button class="btn ghost" data-nav="apply-again">Yeni başvuru yap</button></div>`);
   const id = decodeURIComponent(location.hash.split("#basvuru-proje-")[1] || ""), wanted = id ? (V.list || []).find(p => p.id === id) : null;
