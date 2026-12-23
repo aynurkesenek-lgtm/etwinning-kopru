@@ -1,6 +1,6 @@
 import {
   S, D, esc, expTxt, trCmp, units, myUnit, bridgeUnits, inScope, kademeOk, unitOf, inUnit,
-  founders, teachers, pending, myTeam, inMyTeam, matchesOf, candidates, isAdmin, byId, teamState, teamSummary,
+  founders, teachers, pending, myTeam, inMyTeam, matchesOf, candidates, isAdmin, seesProvince, unitByKey, byId, teamState, teamSummary,
   rejected, seats, matchOf, placedIn, meetingForUnit,
 } from "./store.js";
 import { bridgeView } from "./map.js";
@@ -39,7 +39,8 @@ export function viewApp() {
     ["ekip", myTeam().length],
     ["toplanti", D.meetings.filter(m => meetingForUnit(m, u)).length],
     ["basvurular", pending().length]];
-  if (isAdmin()) tabs.push(["il", D.requests.filter(r => r.durum === "yeni").length], ["yonetim", D.profiles.filter(p => p.rol === "beklemede").length]);
+  if (seesProvince()) tabs.push(["il", D.requests.filter(r => r.durum === "yeni").length]);
+  if (isAdmin()) tabs.push(["yonetim", D.profiles.filter(p => p.rol === "beklemede").length]);
   const cur = tabs.some(t => t[0] === S.tab) ? S.tab : "projeler";
   const view = { projeler: vMatch, ekip: vTeam, basvurular: vApplications, yonetim: vAdmin, il: vIl, toplanti: vMeetings }[cur];
   const alert = k => ["basvurular", "yonetim", "il"].includes(k);
@@ -49,10 +50,10 @@ export function viewApp() {
   return `${skip}<div class="app">
     <aside class="rail">
       ${brand()}
-      <div class="rail-unit"><span>Temsilciliğiniz</span><b>${esc(u.key)}</b>${u.bridge !== null ? `<i>Köprü ${u.bridge + 1}</i>` : ""}</div>
+      <div class="rail-unit">${D.profile.birim && !unitByKey(D.profile.birim) ? `<span>${esc(D.profile.birim)}</span>` : `<span>Temsilciliğiniz</span>`}<b>${esc(u.key)}</b>${u.bridge !== null ? `<i>Köprü ${u.bridge + 1}</i>` : ""}</div>
       ${nav("side-nav")}
       <div class="rail-foot">${avatar(D.profile.ad || D.profile.email, "#F39200")}
-        <span class="rf-name">${esc(D.profile.ad || D.profile.email)}<small>${isAdmin() ? "Yönetici" : "Temsilci"}</small></span>
+        <span class="rf-name">${esc(D.profile.ad || D.profile.email)}<small>${isAdmin() ? "Yönetici" : seesProvince() ? "İl koordinatörü" : "Temsilci"}</small></span>
         <button class="icon-btn" data-nav="logout" aria-label="Çıkış yap" title="Çıkış yap">${icon("cikis")}</button></div>
     </aside>
     <div class="main">
@@ -279,7 +280,7 @@ function vTeam() {
       <br><span class="muted">${esc(p.okul)}, ${esc(p.ilce)}</span></div>
       <div class="row">${tel(p.tel)}<button class="btn sm ghost" data-team="${esc(p.id)}">Çıkar</button></div></li>`).join("")}</ul>`
       : `<p class="muted">Eşleştirme bölümünün ${k} sekmesinden öğretmen ekleyin.</p>`}</section>`; };
-  const mates = D.profiles.filter(p => ["temsilci", "yonetici"].includes(p.rol) && p.user_id !== D.session.user.id
+  const mates = D.profiles.filter(p => ["temsilci", "koordinator", "yonetici"].includes(p.rol) && p.user_id !== D.session.user.id
     && bridgeUnits(u).some(b => b.key === p.birim));
   return `<label class="check listed"><input type="checkbox" id="listede" ${D.profile.listede ? "checked" : ""}> Adım ve temsilciliğim herkese açık temsilci listesinde görünsün</label>
     <div class="team-top">
@@ -321,8 +322,9 @@ function vApplications() {
 
 // ---------- Yönetim ----------
 function vAdmin() {
-  const roles = [["beklemede", "Onay bekliyor"], ["temsilci", "Temsilci"], ["yonetici", "Yönetici"], ["reddedildi", "Reddedildi"]];
-  return `    <div class="table-wrap"><table><thead><tr><th>Temsilci</th><th>Temsilcilik</th><th>Kayıt</th><th>Durum</th></tr></thead><tbody>
+  const roles = [["beklemede", "Onay bekliyor"], ["temsilci", "Temsilci"], ["koordinator", "İl koordinatörü"], ["yonetici", "Yönetici"], ["reddedildi", "Reddedildi"]];
+  return `<p class="hint">Temsilci kendi işlerini yürütür. İl koordinatörü ayrıca il panelini görür. Yönetici hesapları, kişisel veri taleplerini ve ayarları da yönetir.</p>
+    <div class="table-wrap"><table><thead><tr><th>Temsilci</th><th>Temsilcilik</th><th>Kayıt</th><th>Durum</th></tr></thead><tbody>
     ${D.profiles.map(p => `<tr><td><strong>${esc(p.ad || "")}</strong><br><span class="muted">${esc(p.email)}</span></td><td>${esc(p.birim || "")}</td>
       <td>${new Date(p.created_at).toLocaleDateString("tr-TR")}</td>
       <td>${p.user_id === D.session.user.id ? "Siz (yönetici)" : `<select data-role="${esc(p.user_id)}" aria-label="Durum">${roles.map(([v, t]) =>

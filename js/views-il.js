@@ -1,5 +1,5 @@
 // İl paneli: köprülerin karşılaştırması, bekleyen işler, göstergeler, eğitim takvimi, veri talepleri, aylık rapor
-import { D, esc, units, inUnit, unitName, founders, teachers, pending, seats, activeReps, nextBridgeMeeting, byId, trCmp } from "./store.js";
+import { D, esc, isAdmin, units, inUnit, unitName, founders, teachers, pending, seats, activeReps, nextBridgeMeeting, byId, trCmp } from "./store.js";
 import { SUPABASE_URL, BRIDGES, OTHER_CITIES, STAGES, MATCH_STATES } from "./config.js";
 import { board } from "./ui.js";
 import { eventCard, upcoming } from "./views-destek.js";
@@ -71,19 +71,20 @@ export function vIl() {
     </div>
     <div class="tools rapor"><button class="btn primary sm" data-act="report">Aylık raporu kopyala</button><button class="btn ghost sm" data-act="reportcsv">Köprü tablosunu Excel'e indir</button></div>
     <section class="msec"><h3>Eğitim takvimi</h3><p class="muted">Eklediğiniz etkinlikler herkese açık Destek sayfasında görünür. Toplantı parolası yazmayın.</p>
-      ${ev.length ? `<ul class="events">${ev.map(e => eventCard(e, `<button class="btn ghost sm danger" data-event-del="${esc(e.id)}">Sil</button>`)).join("")}</ul>` : ""}
+      ${ev.length ? `<ul class="events">${ev.map(e => eventCard(e, isAdmin() || e.created_by === D.session.user.id ? `<button class="btn ghost sm danger" data-event-del="${esc(e.id)}">Sil</button>` : "")).join("")}</ul>` : ""}
       <details class="add"><summary>Etkinlik ekle</summary><form id="eventForm" class="stack">
         <div class="two"><label>Etkinlik adı<input name="baslik" required minlength="3" maxlength="140"></label><label>Tarih ve saat<input name="baslar" type="datetime-local" required></label></div>
         <label>Açıklama<textarea name="aciklama" rows="2" maxlength="600"></textarea></label>
         <div class="two"><label>Yer<input name="yer" maxlength="160" placeholder="Çevrim içi ya da salon adı"></label><label>Bağlantı<input name="baglanti" type="url" pattern="https://.*" maxlength="400" placeholder="https://"></label></div>
         <button class="btn primary" type="submit">Takvime ekle</button></form></details></section>
-    ${vSources()}${vMail()}
+    ${isAdmin() ? adminParts(reqs) : ""}`;
+}
+const adminParts = reqs => `${vSources()}${vMail()}
     <section class="msec"><h3>Kişisel veri talepleri <span class="n">${reqs.length}</span></h3>
       ${reqs.length ? `<ul class="apps">${reqs.map(q => `<li style="--c:#B3261E"><div><span class="chip">${{ silme: "Silme", duzeltme: "Düzeltme", bilgi: "Bilgi" }[q.tur] || ""}</span><h3>${esc(q.ad)}</h3>
         <p class="muted">Telefon: ${esc(q.tel)}. ${new Date(q.created_at).toLocaleDateString("tr-TR")}</p>${q.aciklama ? `<p>${esc(q.aciklama)}</p>` : ""}
         ${matching(q).map(p => `<p class="p-matched">Eşleşen kayıt: ${esc(p.ad)}, ${esc(p.okul)}, ${esc(p.ilce)}</p>`).join("") || `<p class="muted">Bu telefonla kayıt bulunamadı.</p>`}</div>
         <div class="row">${q.tur === "silme" ? matching(q).map(p => `<button class="btn ghost sm danger" data-delete="${esc(p.id)}">Kaydı sil</button>`).join("") : ""}<button class="btn primary sm" data-request-done="${esc(q.id)}">Tamamlandı</button></div></li>`).join("")}</ul>` : `<p class="muted">Bekleyen talep yok.</p>`}</section>`;
-}
 // Yeni başvuru postası: Google Apps Script üzerinden, yöneticinin Gmail hesabından gider
 const randKey = () => [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, "0")).join("");
 let draftKey = "";

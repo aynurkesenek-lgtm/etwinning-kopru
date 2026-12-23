@@ -126,7 +126,7 @@ export function viewAuth(mode, msg = "") {
     ${msg ? `<p class="flash">${esc(msg)}</p>` : ""}
     <form id="authForm" class="stack" novalidate data-mode="${signup ? "signup" : "login"}">
       ${signup ? `<label>Adınız soyadınız<input name="ad" required minlength="3" autocomplete="name"></label>
-      <label>Temsilciliğiniz<select name="birim" required>${unitOptions("Keçiören – Çamlıdere")}</select></label>` : ""}
+      <label>Temsilciliğiniz<select name="birim" required>${unitOptions("Keçiören – Çamlıdere")}<optgroup label="İl koordinatörlüğü">${["Ankara", ...OTHER_CITIES].map(c => `<option>${c} İl Koordinatörlüğü</option>`).join("")}</optgroup></select></label>` : ""}
       <label>E-posta<input name="email" type="email" required autocomplete="email"></label>
       <label>Şifre<input name="password" type="password" required minlength="8" autocomplete="${signup ? "new-password" : "current-password"}">
         ${signup ? `<small>En az 8 karakter</small>` : ""}</label>

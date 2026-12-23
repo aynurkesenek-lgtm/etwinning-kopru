@@ -53,7 +53,7 @@ function render() {
 async function refresh() {
   await loadProfile();
   if (approved()) { try { await loadAll(); } catch (e) { fail(e); } }
-  if (!S.unit && D.profile?.birim) S.unit = D.profile.birim;
+  if (!S.unit && D.profile?.birim) { S.unit = D.profile.birim; if (D.profile.rol === "koordinator") S.tab = "il"; }
   render();
 }
 

@@ -54,8 +54,10 @@ export function teamState(k) {
 export const teamSummary = () => ["Ortaokul", "Lise"].map(k => `${k} ekibi ${teamState(k).state}`).join(", ") + ".";
 
 // ---------- veri ----------
-export const approved = () => D.profile && ["temsilci", "yonetici"].includes(D.profile.rol);
+export const approved = () => D.profile && ["temsilci", "koordinator", "yonetici"].includes(D.profile.rol);
 export const isAdmin = () => D.profile?.rol === "yonetici";
+// İl koordinatörü: il panelini görür; hesap, silme, kişisel veri talebi ve posta ayarı yetkisi yoktur
+export const seesProvince = () => ["koordinator", "yonetici"].includes(D.profile?.rol);
 export const live = () => D.people.filter(p => p.onayli);
 export const founders = () => live().filter(p => p.tur === "kurucu");
 export const teachers = () => live().filter(p => p.tur === "katilimci");
@@ -117,7 +119,7 @@ export async function loadAll() {
 }
 
 // ---------- toplantılar ----------
-export const activeReps = () => D.profiles.filter(p => ["temsilci", "yonetici"].includes(p.rol));
+export const activeReps = () => D.profiles.filter(p => ["temsilci", "koordinator", "yonetici"].includes(p.rol));
 export function bridgeReps(bridge, il = null) {
   if (il) return activeReps().filter(p => (p.birim ? unitByKey(p.birim)?.il : null) === il);
   if (bridge === null || bridge === undefined) return activeReps();
