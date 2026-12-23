@@ -1,7 +1,7 @@
 // Herkese açık destek sayfası (takvim, sık sorulanlar, proje planı şablonu) ve kişisel veriler sayfası
 import { esc } from "./store.js";
 import { skip, brand, esepLink, publicFoot } from "./views-public.js";
-import { safety, posterTips } from "./views-rehber.js";
+import { safety, posterTips, logoTips } from "./views-rehber.js";
 import { MAX_SCHOOLS, MAX_TEACHERS, VERIFY_TO } from "./config.js";
 
 export const E = { list: null }; // herkese açık etkinlikler; null = yükleniyor
@@ -69,10 +69,10 @@ Ay | Etkinlik | Karma takım çalışması | Sorumlu okul | Ortak ürün | Kanı
 [ ] Sonuçlar okulda ve çevrede paylaşılacak
 `;
 
-export const viewSupport = () => page("Destek", "Eğitim takvimi, e-güvenlik kuralları, afiş ipuçları, sık sorulan sorular ve proje planı şablonu.", `
-  <nav class="jump" aria-label="Bu sayfada">${[["takT", "Takvim"], ["eguvenlik", "E-güvenlik"], ["afis", "Afiş ipuçları"], ["sssT", "Sorular"], ["sabT", "Plan şablonu"]].map(([k, t]) => `<button type="button" data-jump="${k}">${t}</button>`).join("")}</nav>
+export const viewSupport = () => page("Destek", "Eğitim takvimi, e-güvenlik kuralları, logo ve afiş rehberi, sık sorulan sorular ve proje planı şablonu.", `
+  <nav class="jump" aria-label="Bu sayfada">${[["takT", "Takvim"], ["eguvenlik", "E-güvenlik"], ["logo", "Logo rehberi"], ["afis", "Afiş rehberi"], ["sssT", "Sorular"], ["sabT", "Plan şablonu"]].map(([k, t]) => `<button type="button" data-jump="${k}">${t}</button>`).join("")}</nav>
   <section aria-labelledby="takT"><h2 id="takT" class="sec-t">Eğitim takvimi</h2>${calendar()}</section>
-  ${safety()}${posterTips()}
+  ${safety()}${logoTips()}${posterTips()}
   <section aria-labelledby="sssT"><h2 id="sssT" class="sec-t">Sık sorulan sorular</h2>
     <div class="faq">${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></section>
   <section aria-labelledby="sabT"><h2 id="sabT" class="sec-t">Proje planı şablonu</h2>

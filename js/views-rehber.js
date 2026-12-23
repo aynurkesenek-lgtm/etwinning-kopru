@@ -40,7 +40,7 @@ const TIPS = [
 const LAST = ["Başlık üç metreden okunuyor", "Görsellerin kaynağı ve lisansı belli", "Yapay zekâ ile üretilen görsel belirtildi",
   "Öğrenci soyadı yazmıyor", "QR kod telefonda denendi", "Yazım ve çeviri başka biri tarafından okundu"];
 
-// Dört adım: Kırıkkale eTwinning İl Koordinatörlüğünün afiş tasarım önerilerinden uyarlanmıştır
+// Dört adımlı rehberler: afiş ve logo
 const ic = d => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const STEPS = [
   ["Boyut ve net mesaj", '<path d="M3 16L16 3l5 5L8 21z"/><path d="M7 12l2 2M10 9l3 3M13 6l2 2"/>',
@@ -52,14 +52,29 @@ const STEPS = [
   ["Son kontrol", '<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M8.5 11l1 1 2-2M8.5 16l1 1 2-2M14 11h2.5M14 16h2.5"/>',
     ["Proje adı, yılı, yaş grubu ve amacı", "Ortak ülkeler ve proje dili", "Dijital için PNG, baskı için PDF", "Varsa TwinSpace ya da blog QR kodu"]],
 ];
-const steps = () => `<div class="steps-poster" data-print="afis"><p class="sp-title">eTwinning proje afişi <span>tasarım rehberi</span></p><p class="sp-sub">Dört adımda etkili, güvenli ve kurumsal tasarım</p>
-  <ol>${STEPS.map(([t, d, l], i) => `<li><div class="sp-head"><b>${i + 1}</b><h3>${t}</h3>${ic(d)}</div><ul>${l.map(x => `<li>${x}</li>`).join("")}</ul></li>`).join("")}</ol>
-  <p class="sp-src">Kırıkkale eTwinning İl Koordinatörlüğünün afiş tasarım önerilerinden uyarlanmıştır.</p></div>`;
+const LOGO_STEPS = [
+  ["Özgün kimlik", '<path d="M9 17.5h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5.9 1.2.9 2v.6h5.2v-.6c0-.8.3-1.5.9-2A6 6 0 0 0 12 3z"/>',
+    ["Projenin temasını yansıtan özgün bir sembol tasarlayın", "eTwinning, MEB, okul armaları ve AB bayrağını proje logosuna katmayın"]],
+  ["Küçük boyutta netlik", '<rect x="3" y="3" width="18" height="18" rx="3" stroke-dasharray="3 2.5"/><rect x="6" y="12" width="6" height="6" rx="1"/><path d="M13 11l5-5M14 6h4v4"/>',
+    ["Kare (1:1) ya da daire biçimini seçin", "TwinSpace profil boyutunda da okunsun", "Fotoğraf kolajı yerine sade vektör ve simge kullanın"]],
+  ["Sadelik", '<path d="M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/>',
+    ["En fazla 3 renk ve 2 okunaklı yazı tipi", "Yeterli boşluk bırakın", "Proje adı ya da kısaltması yeterli"]],
+  ["Doğru dosya", '<path d="M12 3v11M7.5 10l4.5 4.5L16.5 10M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>',
+    ["Uzun cümle, okul ya da şehir adı yazmayın", "Şeffaf arka planlı PNG olarak indirin", "Koyu ve açık zeminde deneyin, beyaz kutu görünmesin"]],
+];
+const steps = (key, title, sub, list) => `<div class="steps-poster" data-print="${key}"><p class="sp-title">${title} <span>tasarım rehberi</span></p><p class="sp-sub">${sub}</p>
+  <ol>${list.map(([t, d, l], i) => `<li><div class="sp-head"><b>${i + 1}</b><h3>${t}</h3>${ic(d)}</div><ul>${l.map(x => `<li>${x}</li>`).join("")}</ul></li>`).join("")}</ol>
+  <p class="sp-src">eTwinning Ankara</p></div>`;
 
 export const posterTips = () => `<section id="afis" class="msec" aria-labelledby="afiT"><div class="guide-head"><div><h2 id="afiT" class="sec-t">Afiş ve poster tasarım ipuçları</h2>
   <p class="hint">Canva, Adobe Express ya da kâğıt kalem: hangi araçla yaparsanız yapın önce bu dört adımı izleyin.</p></div>
   <button class="btn primary" data-act="print" data-what="afis">Rehberi yazdır</button></div>
-  ${steps()}
+  ${steps("afis", "eTwinning proje afişi", "Dört adımda etkili, güvenli ve kurumsal tasarım", STEPS)}
   <h3 class="g-sub">Örneklerle altı tasarım kuralı</h3>
   <ul class="tips">${TIPS.map(([t, d, bad, good]) => `<li><div class="t-pair"><figure class="no">${bad}<figcaption>Kaçının</figcaption></figure><figure class="yes">${good}<figcaption>Böyle yapın</figcaption></figure></div><h3>${t}</h3><p>${d}</p></li>`).join("")}</ul>
   <h3 class="g-sub">Paylaşmadan önce son kontrol</h3><ul class="checks">${LAST.map(t => `<li>${t}</li>`).join("")}</ul></section>`;
+
+export const logoTips = () => `<section id="logo" class="msec" aria-labelledby="logT"><div class="guide-head"><div><h2 id="logT" class="sec-t">Proje logosu tasarım ipuçları</h2>
+  <p class="hint">Logo yarışmasından önce öğrencilerle birlikte okuyun, oylamada ölçüt olarak kullanın.</p></div>
+  <button class="btn primary" data-act="print" data-what="logo">Rehberi yazdır</button></div>
+  ${steps("logo", "eTwinning proje logosu", "Dört adımda sade, özgün ve güçlü bir logo", LOGO_STEPS)}</section>`;
