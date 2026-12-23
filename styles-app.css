@@ -425,12 +425,29 @@ a.btn { text-decoration: none; }
 .t-pair figcaption { font-weight: 700; font-size: .84rem; margin-top: 6px; } .no figcaption { color: var(--warn); } .yes figcaption { color: var(--ok); }
 @media (max-width: 960px) { .tips { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .tips, .checks, .rules-poster ol { grid-template-columns: 1fr; } }
+/* dört adımlı afiş rehberi */
+.steps-poster { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-lg); padding: clamp(18px, 3.5vw, 36px); }
+.sp-title { font: 700 clamp(1.7rem, 3.6vw, 2.7rem)/1.12 var(--display); color: var(--navy); border-left: 8px solid var(--gold); padding-left: 16px; } .sp-title span { display: block; }
+.sp-sub { display: inline-block; margin: 14px 0 20px; padding: 6px 16px; border-radius: 999px; background: var(--sky); color: var(--navy); align-self: flex-start; }
+.steps-poster > ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.steps-poster > ol > li { border: 1.5px solid var(--rule); border-radius: var(--r-md); overflow: hidden; }
+.sp-head { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--navy); color: #fff; }
+.sp-head b { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 12px; background: var(--gold); color: var(--navy); font: 700 1.4rem var(--display); }
+.sp-head h3 { flex: 1; font-size: 1.2rem; color: #fff; } .sp-head .ico { width: 38px; height: 38px; color: var(--gold); }
+.steps-poster li ul { list-style: disc; margin: 0; padding: 16px 18px 18px 36px; display: grid; gap: 8px; } .steps-poster li li::marker { color: var(--orange); font-size: 1.2em; }
+.sp-src { margin-top: 18px; font-size: .9rem; color: var(--muted); }
+.brand { flex: none; white-space: nowrap; }
+@media (min-width: 761px) and (max-width: 1120px) { .public .toplinks { gap: 0; } .public .toplinks a { padding: 8px 9px; font-size: .92rem; } }
+@media (max-width: 640px) { .steps-poster > ol { grid-template-columns: 1fr; } }
 @media print {
   @page { size: A4; margin: 0; }
-  .print-rules .hero-band, .print-rules .foot, .print-rules .toast, .print-rules .skip, .print-rules .explain > *:not(#eguvenlik), .print-rules #eguvenlik > *:not(.rules-poster) { display: none !important; }
-  .print-rules .explain { display: block; padding: 0; margin: 0; max-width: none; } .print-rules .public { min-height: 0; display: block; }
-  .print-rules .rules-poster { box-sizing: border-box; height: 296mm; border-radius: 0; padding: 18mm 16mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; display: flex; flex-direction: column; }
-  .print-rules .rules-poster ol { grid-template-columns: 1fr; flex: 1; align-content: space-between; gap: 0; }
-  .print-rules .rules-poster li { grid-template-columns: 17mm 1fr; column-gap: 7mm; } .print-rules .rules-poster li::before { width: 17mm; height: 17mm; font-size: 24pt; }
-  .print-rules .rp-title { font-size: 52pt; margin-bottom: 12mm; } .print-rules .rules-poster b { font-size: 23pt; } .print-rules .rules-poster li span { font-size: 15pt; }
+  .print-one .hero-band, .print-one .foot, .print-one .toast, .print-one .skip, .print-one .explain > *:not(.print-sec), .print-one .print-sec > *:not(.print-me) { display: none !important; }
+  .print-one .explain { display: block; padding: 0; margin: 0; max-width: none; } .print-one .public { min-height: 0; display: block; }
+  .print-one .rules-poster { box-sizing: border-box; height: 296mm; border-radius: 0; padding: 18mm 16mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; display: flex; flex-direction: column; }
+  .print-one .rules-poster ol { grid-template-columns: 1fr; flex: 1; align-content: space-between; gap: 0; }
+  .print-one .rules-poster li { grid-template-columns: 17mm 1fr; column-gap: 7mm; } .print-one .rules-poster li::before { width: 17mm; height: 17mm; font-size: 24pt; }
+  .print-one .rp-title { font-size: 52pt; margin-bottom: 12mm; } .print-one .rules-poster b { font-size: 23pt; } .print-one .rules-poster li span { font-size: 15pt; }
+  .print-one .steps-poster { box-sizing: border-box; height: 296mm; border: 0; border-radius: 0; padding: 14mm 12mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; display: flex; flex-direction: column; }
+  .print-one .sp-title { font-size: 38pt; } .print-one .sp-sub { font-size: 16pt; }
+  .print-one .steps-poster > ol { grid-template-columns: 1fr 1fr; flex: 1; gap: 7mm; } .print-one .sp-head h3 { font-size: 19pt; } .print-one .steps-poster li li { font-size: 15pt; }
 }

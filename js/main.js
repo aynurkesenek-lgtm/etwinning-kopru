@@ -120,7 +120,7 @@ document.addEventListener("click", async e => {
     else if (d.act === "csv") downloadCsv();
     else if (d.act === "report") { await navigator.clipboard.writeText(reportText()); toast("Rapor kopyalandı"); }
     else if (d.act === "reportcsv") saveCsv(reportRows(), "kopru-durumu.csv");
-    else if (d.act === "printrules") { document.body.classList.add("print-rules"); window.print(); document.body.classList.remove("print-rules"); }
+    else if (d.act === "print") printOnly(d.what);
     else if (d.act === "copyplan") { await navigator.clipboard.writeText(PLAN); toast("Şablon kopyalandı"); }
     else if (d.act === "saveplan") save("\ufeff" + PLAN, "etwinning-proje-plani.txt", "text/plain");
     else if (d.act === "copymail") { await navigator.clipboard.writeText(verifyMail?.body || ""); toast("E-posta metni kopyalandı"); }
@@ -271,6 +271,13 @@ function downloadCsv() {
 function saveCsv(all, name) {
   const txt = "\ufeff" + all.map(r => r.map(x => { let v = String(x ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; }).join(";")).join("\n");
   save(txt, name, "text/csv");
+}
+// Yalnızca seçilen afişi A4 olarak yazdırır
+function printOnly(what) {
+  const el = document.querySelector(`[data-print="${what}"]`), sec = el.closest("section");
+  document.body.classList.add("print-one"); el.classList.add("print-me"); sec.classList.add("print-sec");
+  window.print();
+  document.body.classList.remove("print-one"); el.classList.remove("print-me"); sec.classList.remove("print-sec");
 }
 function save(txt, name, type) {
   const a = document.createElement("a");

@@ -15,8 +15,8 @@ const TEACHER = ["Veli izin formlarını proje başlamadan toplayın, okulda sak
 
 export const safety = () => `<section id="eguvenlik" class="msec" aria-labelledby="eguT"><div class="guide-head"><div><h2 id="eguT" class="sec-t">E-güvenlik kuralları</h2>
     <p class="hint">Öğrencilerle birlikte okuyun, sınıfa asın. Ortak okullarla kendi kurallarınızı da ekleyebilirsiniz.</p></div>
-    <button class="btn primary" data-act="printrules">Afiş olarak yazdır</button></div>
-  <div class="rules-poster"><p class="rp-title">İnternette güvendeyiz</p><ol>${RULES.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join("")}</ol><p class="rp-foot">eTwinning Destek Köprüsü</p></div>
+    <button class="btn primary" data-act="print" data-what="kurallar">Afiş olarak yazdır</button></div>
+  <div class="rules-poster" data-print="kurallar"><p class="rp-title">İnternette güvendeyiz</p><ol>${RULES.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join("")}</ol><p class="rp-foot">eTwinning Destek Köprüsü</p></div>
   <h3 class="g-sub">Öğretmenler için kontrol listesi</h3><ul class="checks">${TEACHER.map(t => `<li>${t}</li>`).join("")}</ul></section>`;
 
 // Her ipucu: küçük bir yanlış ve doğru afiş çizimi
@@ -37,10 +37,29 @@ const TIPS = [
   ["Bir güçlü görsel yeter", "Beş küçük resim yerine tek büyük resim. Kendi çiziminiz ya da serbest lisanslı görsel kullanın.",
     p([[8, 10], [48, 10], [8, 44], [48, 44], [28, 78]].map(([x, y], i) => r(x, y, 34, 28, i % 2 ? N : G)).join("")), p(r(0, 0, 90, 72, G) + `<circle cx="45" cy="38" r="20" fill="${N}"/>` + r(12, 84, 58, 10, N) + r(12, 100, 38, 5))],
 ];
-const LAST = ["Başlık üç metreden okunuyor", "Proje adı, okul ve ülke yazıyor", "eTwinning ve kurum logolarının güncel hâli kullanıldı; oranı ve rengi bozulmadı", "Görsellerin kaynağı ve lisansı belli",
-  "Yapay zekâ ile üretilen görsel belirtildi", "Öğrenci yüzü ve soyadı yok", "QR kod telefonda denendi", "Yazım ve çeviri başka biri tarafından okundu"];
+const LAST = ["Başlık üç metreden okunuyor", "Görsellerin kaynağı ve lisansı belli", "Yapay zekâ ile üretilen görsel belirtildi",
+  "Öğrenci soyadı yazmıyor", "QR kod telefonda denendi", "Yazım ve çeviri başka biri tarafından okundu"];
 
-export const posterTips = () => `<section id="afis" class="msec" aria-labelledby="afiT"><h2 id="afiT" class="sec-t">Afiş ve poster tasarım ipuçları</h2>
-  <p class="hint">Canva, Adobe Express ya da kâğıt kalem: hangi araçla yaparsanız yapın aynı altı kural işe yarar.</p>
+// Dört adım: Kırıkkale eTwinning İl Koordinatörlüğünün afiş tasarım önerilerinden uyarlanmıştır
+const ic = d => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const STEPS = [
+  ["Boyut ve net mesaj", '<path d="M3 16L16 3l5 5L8 21z"/><path d="M7 12l2 2M10 9l3 3M13 6l2 2"/>',
+    ["Dijital: 1080 × 1350 px", "Baskı: A4 ya da A3, 300 DPI", "Proje adı ve konusu 3 saniyede anlaşılsın", "Az metin, bol boşluk"]],
+  ["Logo yerleşimi", '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 6l1.2 2.5 2.8.3-2 1.9.5 2.7L12 12l-2.5 1.4.5-2.7-2-1.9 2.8-.3zM7 17.5h2M11 17.5h2M15 17.5h2"/>',
+    ["Proje logosu ana odakta olsun", "Kurumsal logolar alt şeritte, hizalı ve dengeli dursun", "Logoları esnetmeyin, kesmeyin, rengini değiştirmeyin"]],
+  ["Güvenli görseller", '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    ["Kendi görselinizi ya da kullanım izni olanı seçin", "Öğrenci izinlerini kontrol edin, yüzleri tanınmaz hâle getirin", "3 renk, en fazla 2 okunaklı yazı tipi"]],
+  ["Son kontrol", '<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M8.5 11l1 1 2-2M8.5 16l1 1 2-2M14 11h2.5M14 16h2.5"/>',
+    ["Proje adı, yılı, yaş grubu ve amacı", "Ortak ülkeler ve proje dili", "Dijital için PNG, baskı için PDF", "Varsa TwinSpace ya da blog QR kodu"]],
+];
+const steps = () => `<div class="steps-poster" data-print="afis"><p class="sp-title">eTwinning proje afişi <span>tasarım rehberi</span></p><p class="sp-sub">Dört adımda etkili, güvenli ve kurumsal tasarım</p>
+  <ol>${STEPS.map(([t, d, l], i) => `<li><div class="sp-head"><b>${i + 1}</b><h3>${t}</h3>${ic(d)}</div><ul>${l.map(x => `<li>${x}</li>`).join("")}</ul></li>`).join("")}</ol>
+  <p class="sp-src">Kırıkkale eTwinning İl Koordinatörlüğünün afiş tasarım önerilerinden uyarlanmıştır.</p></div>`;
+
+export const posterTips = () => `<section id="afis" class="msec" aria-labelledby="afiT"><div class="guide-head"><div><h2 id="afiT" class="sec-t">Afiş ve poster tasarım ipuçları</h2>
+  <p class="hint">Canva, Adobe Express ya da kâğıt kalem: hangi araçla yaparsanız yapın önce bu dört adımı izleyin.</p></div>
+  <button class="btn primary" data-act="print" data-what="afis">Rehberi yazdır</button></div>
+  ${steps()}
+  <h3 class="g-sub">Örneklerle altı tasarım kuralı</h3>
   <ul class="tips">${TIPS.map(([t, d, bad, good]) => `<li><div class="t-pair"><figure class="no">${bad}<figcaption>Kaçının</figcaption></figure><figure class="yes">${good}<figcaption>Böyle yapın</figcaption></figure></div><h3>${t}</h3><p>${d}</p></li>`).join("")}</ul>
   <h3 class="g-sub">Paylaşmadan önce son kontrol</h3><ul class="checks">${LAST.map(t => `<li>${t}</li>`).join("")}</ul></section>`;
