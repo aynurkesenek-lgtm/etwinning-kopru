@@ -7,16 +7,9 @@ export const skip = `<a class="skip" href="#icerik" data-skip>İçeriğe geç</a
 // Oturum açıksa üst menüdeki giriş bağlantısı panele döndürür
 export const loginText = () => D.session ? "Panele dön" : "Temsilci girişi";
 export const brand = () => `<a class="brand" href="#anasayfa" data-nav="home" aria-label="Destek Köprüsü ana sayfa">
-  <img src="img/logo.jpg" alt="" width="40" height="40"><span>Destek Köprüsü<small>eTwinning Ankara</small></span></a>`;
+  <img src="img/logo.png" alt="" width="48" height="48"><span>Destek Köprüsü<small>eTwinning Ankara</small></span></a>`;
 
-// Logonun çevresinde, logodaki yıldızları sürdüren on iki yıldızlık halka
-const star = (cx, cy, r) => Array.from({ length: 10 }, (_, i) => {
-  const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r;
-  return `${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`; }).join(" ");
-const crest = `<div class="crest"><svg class="orbit" viewBox="-130 -130 260 260" aria-hidden="true">
-  ${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6;
-    return `<polygon style="--i:${i}" points="${star(118 * Math.sin(a), -118 * Math.cos(a), 9)}"/>`; }).join("")}</svg>
-  <img src="img/logo.jpg" alt="eTwinning Ankara logosu" width="272" height="272"></div>`;
+const crest = `<img class="crest" src="img/logo.png" alt="eTwinning Ankara logosu" width="176" height="176">`;
 
 const TICON = {
   ai: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
@@ -61,7 +54,7 @@ export function topbar() {
     <details class="mnav"><summary>Menü</summary><nav aria-label="Ana menü">${links}</nav></details></header>`;
 }
 export const publicFoot = () => `<footer class="foot"><div class="foot-in">
-  <div class="foot-id"><img src="img/logo.jpg" alt="" width="48" height="48"><p><b>Destek Köprüsü</b><br>Ankara, Kırşehir ve Artvin eTwinning destek köprüleri için hazırlanmıştır.</p></div>
+  <div class="foot-id"><img src="img/logo.png" alt="" width="48" height="48"><p><b>Destek Köprüsü</b><br>Ankara, Kırşehir ve Artvin eTwinning destek köprüleri için hazırlanmıştır.</p></div>
   <nav aria-label="Alt menü"><a href="#basvuru">Projeye katıl</a><a href="#basvuru-kurucu">Proje kur</a><a href="#durum">Başvuru durumu</a><a href="#destek">Sık sorulan sorular</a><a href="#kvkk">Kişisel veriler</a>${esepLink()}</nav>
   <p class="foot-mail"><b>İletişim</b><br><a href="mailto:etwinning.ankaramem@gmail.com">etwinning.ankaramem@gmail.com</a><br><a href="mailto:etwinningankara06@gmail.com">etwinningankara06@gmail.com</a></p></div></footer>`;
 
