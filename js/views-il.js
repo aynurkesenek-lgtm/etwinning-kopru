@@ -55,7 +55,7 @@ Hesabınız onaylanınca kullanmaya başlayabilirsiniz. Teşekkür ederiz.`;
 function report(r, g, s) {
   const tot = k => r.reduce((n, x) => n + x[k], 0);
   return `<section class="report"><div class="rpr" data-print="rapor">
-    <header><img src="img/logo.png" alt="" width="64" height="64"><div><h2>eTwinning Destek Köprüleri İl Raporu</h2>
+    <header><img src="img/logo.webp" alt="" width="64" height="64"><div><h2>eTwinning Destek Köprüleri İl Raporu</h2>
       <p>${new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })}${D.profile.ad ? `, hazırlayan: ${esc(D.profile.ad)}` : ""}</p></div></header>
     <ul class="rpr-n">${[[tot("f"), "kurucu öğretmen"], [tot("t"), "katılmak isteyen"], [g.placed, "projeye yerleşen"], [g.first, "ilk projesi olan"], [g.rate === null ? "–" : `%${g.rate}`, "kabul oranı"]].map(([n, t]) => `<li><b>${n}</b><span>${t}</span></li>`).join("")}</ul>
     <h3>Köprülerin durumu</h3>
