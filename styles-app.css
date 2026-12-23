@@ -30,7 +30,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.015em; }
 .panel { position: static; box-shadow: 0 30px 70px -30px rgba(4, 12, 40, .7); color: var(--ink); }
 
 /* logo: başlıkla aynı sol hizada */
-.crest { display: block; width: clamp(136px, 13vw, 176px); height: auto; margin-bottom: 28px; border-radius: 50%; box-shadow: 0 0 0 5px rgba(255, 255, 255, .16), 0 20px 44px -16px rgba(4, 12, 40, .8); }
+.crest { display: block; width: clamp(136px, 13vw, 176px); height: auto; margin-bottom: 28px; border-radius: 50%; box-shadow: 0 20px 44px -16px rgba(4, 12, 40, .8); }
 
 /* iki büyük seçenek */
 .cta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 620px; }
