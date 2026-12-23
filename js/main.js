@@ -29,6 +29,7 @@ function render() {
   if (recovering) root.innerHTML = viewAuth("newpass");
   else if (location.hash === "#dogrulama") root.innerHTML = viewVerify(verifyMail);
   else if (location.hash.startsWith("#basvuru")) root.innerHTML = viewApply(applied, location.hash === "#basvuru-kurucu", applyCode);
+  else if (location.hash === "#anasayfa") root.innerHTML = viewHome(); // giriş yapmış temsilci de görebilsin
   else if (location.hash === "#destek") root.innerHTML = viewSupport();
   else if (location.hash === "#vitrin") root.innerHTML = viewShowcase();
   else if (location.hash === "#araclar") { root.innerHTML = viewTools(); updateTools(); }
@@ -70,7 +71,7 @@ window.addEventListener("hashchange", () => { applied = false; verifyMail = null
 async function pageEvents() {
   if (V.list === null || location.hash === "#vitrin") {
     try { V.list = await loadShowcase(); } catch { V.list = V.list || []; }
-    if (location.hash === "#vitrin" || location.hash.startsWith("#basvuru-proje-") || (!D.session && !location.hash)) render();
+    if (location.hash === "#vitrin" || location.hash.startsWith("#basvuru-proje-") || location.hash === "#anasayfa" || (!D.session && !location.hash)) render();
   }
   if (location.hash === "#araclar" && A.kaynak === null) {
     try { await loadResources(); } catch { A.kaynak = []; }
@@ -100,7 +101,7 @@ document.addEventListener("click", async e => {
     else if (d.nav === "logout") { await sb.auth.signOut(); authMode = "login"; location.hash = ""; }
     else if (d.nav === "reload") refresh();
     else if (d.nav === "apply-again") { applied = false; render(); }
-    else if (d.nav === "home") { e.preventDefault(); location.hash = ""; render(); }
+    else if (d.nav === "home") { e.preventDefault(); location.hash = "anasayfa"; render(); window.scrollTo({ top: 0 }); }
     else if (d.skip !== undefined) { e.preventDefault(); document.getElementById("icerik")?.focus(); }
     else if (d.tab) {
       const fromTodo = !!t.closest(".todo, .side-nav, .bottom-nav"); S.tab = d.tab; render();

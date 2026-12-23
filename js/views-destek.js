@@ -1,6 +1,6 @@
 // Herkese açık destek sayfası (takvim, sık sorulanlar, proje planı şablonu) ve kişisel veriler sayfası
 import { esc } from "./store.js";
-import { skip, brand, esepLink, publicFoot } from "./views-public.js";
+import { skip, brand, loginText, esepLink, publicFoot } from "./views-public.js";
 import { safety, posterTips, logoTips } from "./views-rehber.js";
 import { MAX_SCHOOLS, MAX_TEACHERS, VERIFY_TO } from "./config.js";
 
@@ -9,7 +9,7 @@ export const E = { list: null }; // herkese açık etkinlikler; null = yükleniy
 export const page = (title, lede, body) => `<div class="public">${skip}
   <div class="hero-band slim"><header class="topbar">${brand()}<nav class="toplinks" aria-label="Sayfalar">
     <a href="#vitrin" class="${location.hash === "#vitrin" ? "on" : ""}">Projeler</a><a href="#basvuru">Başvuru</a><a href="#araclar" class="${location.hash === "#araclar" ? "on" : ""}">Araçlar</a>
-    <a href="#destek" class="${location.hash === "#destek" ? "on" : ""}">Destek</a><a href="#dogrulama">ESEP</a><a href="#giris">Temsilci girişi</a>${esepLink("top")}</nav></header>
+    <a href="#destek" class="${location.hash === "#destek" ? "on" : ""}">Destek</a><a href="#dogrulama">ESEP</a><a href="#giris">${loginText()}</a>${esepLink("top")}</nav></header>
     <div class="slim-head"><h1>${title}</h1><p>${lede}</p></div></div>
   <div class="explain" id="icerik" tabindex="-1">${body}</div>${publicFoot()}</div>`;
 

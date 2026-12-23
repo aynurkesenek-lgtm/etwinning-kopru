@@ -4,7 +4,9 @@ import { bridgeGrid } from "./map.js";
 import { THEMES, THEME_TITLE, OTHER_CITIES, ESEP_STATES, PARTNER_STATES, AGE_GROUPS, LANGS, ESEP_URL } from "./config.js";
 
 export const skip = `<a class="skip" href="#icerik" data-skip>İçeriğe geç</a>`;
-export const brand = () => `<a class="brand" href="#" data-nav="home" aria-label="Destek Köprüsü ana sayfa">
+// Oturum açıksa üst menüdeki giriş bağlantısı panele döndürür
+export const loginText = () => D.session ? "Panele dön" : "Temsilci girişi";
+export const brand = () => `<a class="brand" href="#anasayfa" data-nav="home" aria-label="Destek Köprüsü ana sayfa">
   <img src="img/logo.jpg" alt="" width="40" height="40"><span>Destek Köprüsü<small>eTwinning Ankara</small></span></a>`;
 
 // Logonun çevresinde, logodaki yıldızları sürdüren on iki yıldızlık halka
@@ -62,7 +64,7 @@ export function publicShell(inner, extra = "") {
       <a href="#araclar">Araçlar</a>
       <a href="#destek">Destek</a>
       <a href="#dogrulama" class="${verify ? "on" : ""}">ESEP</a>
-      <a href="#giris" class="${h === "#giris" ? "on" : ""}">Temsilci girişi</a>${esepLink("top")}</nav></header>
+      <a href="#giris" class="${h === "#giris" ? "on" : ""}">${loginText()}</a>${esepLink("top")}</nav></header>
     <div class="public-grid ${home ? "home" : ""}">
       <section class="intro">
         ${crest}

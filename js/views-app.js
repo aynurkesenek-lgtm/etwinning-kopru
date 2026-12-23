@@ -52,12 +52,13 @@ export function viewApp() {
       ${brand()}
       <div class="rail-unit">${D.profile.birim && !unitByKey(D.profile.birim) ? `<span>${esc(D.profile.birim)}</span>` : `<span>Temsilciliğiniz</span>`}<b>${esc(u.key)}</b>${u.bridge !== null ? `<i>Köprü ${u.bridge + 1}</i>` : ""}</div>
       ${nav("side-nav")}
+      <a class="rail-home" href="#anasayfa">${icon("ev")}Ana sayfa</a>
       <div class="rail-foot">${avatar(D.profile.ad || D.profile.email, "#F39200")}
         <span class="rf-name">${esc(D.profile.ad || D.profile.email)}<small>${isAdmin() ? "Yönetici" : seesProvince() ? "İl koordinatörü" : "Temsilci"}</small></span>
         <button class="icon-btn" data-nav="logout" aria-label="Çıkış yap" title="Çıkış yap">${icon("cikis")}</button></div>
     </aside>
     <div class="main">
-      <header class="topbar mobile-only">${brand()}<button class="btn ghost sm" data-nav="logout">Çıkış</button></header>
+      <header class="topbar mobile-only">${brand()}<span class="row"><a class="btn ghost sm" href="#anasayfa">Ana sayfa</a><button class="btn ghost sm" data-nav="logout">Çıkış</button></span></header>
       ${cur === "il" || cur === "yonetim" ? "" : hero(u)}
       <div class="page-head">
         <div><h2>${TITLES[cur][0]}</h2><p>${TITLES[cur][1]}</p></div>
