@@ -1,6 +1,6 @@
 // İl paneli: köprülerin karşılaştırması, bekleyen işler, göstergeler, eğitim takvimi, veri talepleri, aylık rapor
 import { D, esc, units, inUnit, unitName, founders, teachers, pending, seats, activeReps, nextBridgeMeeting, byId, trCmp } from "./store.js";
-import { BRIDGES, OTHER_CITIES, STAGES, MATCH_STATES } from "./config.js";
+import { SUPABASE_URL, BRIDGES, OTHER_CITIES, STAGES, MATCH_STATES } from "./config.js";
 import { board } from "./ui.js";
 import { eventCard, upcoming } from "./views-destek.js";
 import { resCard } from "./views-arac.js";
@@ -88,18 +88,36 @@ export function vIl() {
 const randKey = () => [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, "0")).join("");
 let draftKey = "";
 export const mailKey = () => D.settings?.bildirim_anahtar || (draftKey ||= randKey());
-export const scriptText = () => `// eTwinning Destek Köprüsü: yeni başvuru bildirimi
+export const scriptText = () => `// eTwinning Destek Köprüsü: başvuru bildirimi ve hesap postaları
 const ANAHTAR = "${mailKey()}";
+const SITE = "${location.origin + location.pathname}";
+const DOGRULA = "${SUPABASE_URL}/auth/v1/verify";
+
 function doPost(e) {
   const v = JSON.parse(e.postData.contents);
   if (v.anahtar !== ANAHTAR) return ContentService.createTextOutput("yetkisiz");
-  const site = "${location.origin + location.pathname}#giris";
-  const konu = v.deneme ? "Deneme: Destek Köprüsü bildirimi" : "Yeni başvuru: " + v.ilce + ", " + v.kademe;
-  const metin = v.deneme ? "Bildirimler çalışıyor."
-    : v.ilce + " (" + v.il + ") ilçesinden " + v.kademe + " kademesinde bir öğretmen " + v.tur + " için başvurdu.\\n"
-      + "Bekleyen başvuru: " + v.bekleyen + "\\n\\nİncelemek için giriş yapın: " + site;
+  let konu, metin;
+  if (v.deneme) {
+    konu = "Deneme: Destek Köprüsü";
+    metin = "E-posta gönderimi çalışıyor.";
+  } else if (v.hesap) {
+    const yenileme = v.hesap === "recovery";
+    const link = DOGRULA + "?token=" + encodeURIComponent(v.jeton) + "&type=" + v.hesap + "&redirect_to=" + encodeURIComponent(v.donus || SITE);
+    konu = yenileme ? "Destek Köprüsü: şifrenizi yenileyin" : "Destek Köprüsü: e-posta adresinizi doğrulayın";
+    metin = "Merhaba,\\n\\n" + (yenileme ? "Yeni şifre belirlemek için bağlantıyı açın:" : "Hesabınızı açmak için bağlantıyı açın:")
+      + "\\n" + link + "\\n\\nBağlantı kısa süre geçerlidir ve bir kez kullanılır. Bu isteği siz yapmadıysanız postayı dikkate almayın.";
+  } else {
+    konu = "Yeni başvuru: " + v.ilce + ", " + v.kademe;
+    metin = v.ilce + " (" + v.il + ") ilçesinden " + v.kademe + " kademesinde bir öğretmen " + v.tur + " için başvurdu.\\n"
+      + "Bekleyen başvuru: " + v.bekleyen + "\\n\\nİncelemek için giriş yapın: " + SITE + "#giris";
+  }
   MailApp.sendEmail({ to: v.alicilar.join(","), subject: konu, body: metin, name: "eTwinning Destek Köprüsü" });
   return ContentService.createTextOutput("tamam");
+}
+
+// Kurulumda bir kez çalıştırın: Google izin ister, size bir deneme postası gelir
+function izinVer() {
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "Destek Köprüsü: izin verildi", "Betik posta gönderebiliyor.");
 }
 `;
 const vSources = () => `<section class="msec"><h3>Videolar ve iyi örnekler</h3><p class="muted">Eklediğiniz kaynaklar herkese açık Araçlar sayfasında görünür.</p>
@@ -108,13 +126,19 @@ const vSources = () => `<section class="msec"><h3>Videolar ve iyi örnekler</h3>
     <div class="two"><label>Tür<select name="tur"><option value="video">Video</option><option value="ornek">İyi örnek proje</option></select></label><label>Başlık<input name="baslik" required minlength="3" maxlength="140"></label></div>
     <label>Açıklama<textarea name="aciklama" rows="2" maxlength="600"></textarea></label><label>Bağlantı<input name="baglanti" type="url" maxlength="400" placeholder="https://"></label>
     <button class="btn primary" type="submit">Ekle</button></form></details></section>`;
-const vMail = () => `<section class="msec"><h3>E-posta bildirimi <span class="chip ${D.settings?.bildirim_url ? "ok" : "warn"}">${D.settings?.bildirim_url ? "açık" : "kurulmadı"}</span></h3>
-  <p class="muted">Yeni başvuru gelince o ilçenin temsilcisine posta gider. Postada öğretmenin adı ve telefonu yer almaz.</p>
-  <details class="add"><summary>Kurulum</summary><ol class="plain setup"><li><a href="https://script.google.com/create" target="_blank" rel="noopener">Yeni bir Apps Script projesi</a> açın, içindeki kodu silin.</li>
-    <li><button class="btn ghost sm" data-act="copyscript">Kodu kopyala</button> düğmesine basıp yapıştırın ve kaydedin.</li>
-    <li><b>Dağıt → Yeni dağıtım → Web uygulaması</b> seçin. Yürüten: <b>Ben</b>, Erişim: <b>Herkes</b>.</li><li>İzin verin, <b>/exec</b> ile biten adresi kopyalayıp aşağıya yapıştırın.</li></ol>
-  <form id="settingsForm" class="stack"><input type="hidden" name="anahtar" value="${esc(mailKey())}"><label>Web uygulaması adresi<input name="url" type="url" value="${esc(D.settings?.bildirim_url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></label>
-    <div class="row"><button class="btn primary" type="submit">Kaydet</button>${D.settings?.bildirim_url ? `<button type="button" class="btn ghost" data-act="testmail">Bana deneme postası gönder</button>` : ""}</div></form></details></section>`;
+const HOOKS = `https://supabase.com/dashboard/project/${SUPABASE_URL.split("//")[1].split(".")[0]}/auth/hooks`;
+const vMail = () => `<section class="msec"><h3>E-posta gönderimi <span class="chip ${D.settings?.bildirim_url ? "ok" : "warn"}">${D.settings?.bildirim_url ? "adres kayıtlı" : "kurulmadı"}</span></h3>
+  <p class="muted">Yeni başvuru bildirimi, temsilci hesabı doğrulama ve şifre yenileme postaları Gmail hesabınızdan gider. Uygulama şifresi gerekmez.</p>
+  <details class="add" ${D.settings?.bildirim_url ? "" : "open"}><summary>Kurulum</summary>
+  <h4>1. Google betiği</h4><ol class="plain setup"><li><a href="https://script.google.com/create" target="_blank" rel="noopener">Yeni bir Apps Script projesi</a> açın, içindeki kodu silin.</li>
+    <li><button type="button" class="btn ghost sm" data-act="copyscript">Kodu kopyala</button> düğmesine basıp yapıştırın ve kaydedin. Kodda gizli anahtar var, kimseyle paylaşmayın.</li>
+    <li>Üstteki listeden <b>izinVer</b> işlevini seçip <b>Çalıştır</b>'a basın, izin verin. Size kısa bir posta gelir.</li>
+    <li><b>Dağıt → Yeni dağıtım → Web uygulaması</b> seçin. Yürüten: <b>Ben</b>, erişim: <b>Herkes</b>. Çıkan <b>/exec</b> ile biten adresi kopyalayın.</li></ol>
+  <h4>2. Adresi kaydedin</h4>
+  <form id="settingsForm" class="stack"><label>Web uygulaması adresi<input name="url" type="url" value="${esc(D.settings?.bildirim_url || "")}" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <div class="row"><button class="btn primary" type="submit">Kaydet</button>${D.settings?.bildirim_url ? `<button type="button" class="btn ghost" data-act="testmail">Bana deneme postası gönder</button>` : ""}</div></form>
+  <h4>3. Hesap postalarını bağlayın</h4><ol class="plain setup"><li>Deneme postası geldiyse <a href="${HOOKS}" target="_blank" rel="noopener">Supabase'de Auth Hooks</a> sayfasını açın.</li>
+    <li><b>Send Email</b> kancasını ekleyin; tür <b>Postgres</b>, şema <b>public</b>, işlev <b>hesap_postasi</b>. Kaydedip etkinleştirin.</li></ol></details></section>`;
 
 const last10 = t => String(t || "").replace(/\D/g, "").slice(-10);
 const matching = q => D.people.filter(p => last10(p.tel) && last10(p.tel) === last10(q.tel));

@@ -96,10 +96,17 @@ export async function submitSource(f) {
   D.sources.push(data);
 }
 
+export async function saveKey(k) {
+  if (D.settings?.bildirim_anahtar) return;
+  const row = { id: true, bildirim_url: null, bildirim_anahtar: k };
+  ok(await sb.from("ayarlar").upsert(row)); D.settings = row;
+}
+
 export async function submitSettings(f) {
   const url = f.url.trim();
   if (url && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) throw new Error("Adres script.google.com ile başlamalı ve /exec ile bitmeli.");
-  const row = { id: true, bildirim_url: url || null, bildirim_anahtar: f.anahtar };
+  const row = { id: true, bildirim_url: url || null, bildirim_anahtar: D.settings?.bildirim_anahtar };
+  if (!row.bildirim_anahtar) throw new Error("Önce \"Kodu kopyala\" düğmesiyle betiği kurun.");
   ok(await sb.from("ayarlar").upsert(row));
   D.settings = row;
 }

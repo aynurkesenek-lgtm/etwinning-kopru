@@ -2,11 +2,11 @@ import { sb, S, D, savePref, myUnit, myTeam, approved, byId, loadAll, loadProfil
 import { viewAuth, viewApply, viewPending, viewHome } from "./views-public.js";
 import { viewApp, vCandidates, vProjectForm, F } from "./views-app.js";
 import { viewSupport, viewKvkk, PLAN, E } from "./views-destek.js";
-import { reportText, reportRows, scriptText } from "./views-il.js";
+import { reportText, reportRows, scriptText, mailKey } from "./views-il.js";
 import { viewTools, viewStatus, updateTools, loadResources, A } from "./views-arac.js";
 import { loadPublicEvents, loadShowcase } from "./store.js";
 import { viewShowcase, V } from "./views-vitrin.js";
-import { procClick, procChange, submitProject, submitEvent, submitRequest, submitSource, submitSettings } from "./proc-actions.js";
+import { procClick, procChange, submitProject, submitEvent, submitRequest, submitSource, submitSettings, saveKey } from "./proc-actions.js";
 import { M, newDraft, longTxt } from "./views-meet.js";
 import { meetClick, meetDraftInput, submitMeeting } from "./meet-actions.js";
 import { nextBridgeMeeting, finalSlot } from "./store.js";
@@ -132,7 +132,7 @@ document.addEventListener("click", async e => {
     else if (d.act === "print") printOnly(d.what);
     else if (d.act === "copyad") { await navigator.clipboard.writeText(document.getElementById("ilanOut").value); toast("İlan kopyalandı"); }
     else if (d.act === "copycode") { await navigator.clipboard.writeText(applyCode); toast("Kod kopyalandı"); }
-    else if (d.act === "copyscript") { await navigator.clipboard.writeText(scriptText()); toast("Kod kopyalandı"); }
+    else if (d.act === "copyscript") { await saveKey(mailKey()); await navigator.clipboard.writeText(scriptText()); toast("Kod kopyalandı"); }
     else if (d.act === "copyplan") { await navigator.clipboard.writeText(PLAN); toast("Şablon kopyalandı"); }
     else if (d.act === "saveplan") save("\ufeff" + PLAN, "etwinning-proje-plani.txt", "text/plain");
     else if (d.act === "copymail") { await navigator.clipboard.writeText(verifyMail?.body || ""); toast("E-posta metni kopyalandı"); }
