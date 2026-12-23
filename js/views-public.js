@@ -9,7 +9,14 @@ export const loginText = () => D.session ? "Panele dön" : "Temsilci girişi";
 export const brand = () => `<a class="brand" href="#anasayfa" data-nav="home" aria-label="Destek Köprüsü ana sayfa">
   <img src="img/logo.webp" alt="" width="48" height="48"><span>Destek Köprüsü<small>eTwinning Ankara</small></span></a>`;
 
-const crest = `<img class="crest" src="img/logo.webp" alt="eTwinning Ankara logosu" width="176" height="176">`;
+// Logonun çevresinde on iki yıldızlık halka
+const star = (cx, cy, r) => Array.from({ length: 10 }, (_, i) => {
+  const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r;
+  return `${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`; }).join(" ");
+const crest = `<div class="crest"><svg class="orbit" viewBox="-130 -130 260 260" aria-hidden="true">
+  ${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6;
+    return `<polygon points="${star(118 * Math.sin(a), -118 * Math.cos(a), 10)}"/>`; }).join("")}</svg>
+  <img src="img/logo.webp" alt="eTwinning Ankara logosu" width="176" height="176"></div>`;
 
 const TICON = {
   ai: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',

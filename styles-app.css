@@ -30,7 +30,11 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.015em; }
 .panel { position: static; box-shadow: 0 30px 70px -30px rgba(4, 12, 40, .7); color: var(--ink); }
 
 /* logo: başlıkla aynı sol hizada */
-.crest { display: block; width: clamp(136px, 13vw, 176px); height: auto; margin-bottom: 28px; border-radius: 50%; box-shadow: 0 20px 44px -16px rgba(4, 12, 40, .8); }
+.crest { --d: clamp(150px, 14vw, 186px); --g: calc(var(--d) * .17); position: relative; width: var(--d); height: var(--d); margin: var(--g) 0 calc(var(--g) + 22px); }
+.crest img { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 20px 44px -16px rgba(4, 12, 40, .8); }
+.orbit { position: absolute; inset: calc(var(--g) * -1); width: calc(100% + var(--g) * 2); height: calc(100% + var(--g) * 2); animation: orbit 120s linear infinite; }
+.orbit polygon { fill: var(--gold); }
+@keyframes orbit { to { transform: rotate(360deg); } }
 
 /* iki büyük seçenek */
 .cta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 620px; }
@@ -87,7 +91,7 @@ input.valid, select.valid, textarea.valid { border-color: var(--ok); }
 .count { align-self: flex-end; }
 .chip.theme { background: #FFF4D2; color: #6B4A00; }
 
-@media (prefers-reduced-motion: reduce) { .cta-card { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .orbit { animation: none; } .cta-card { transition: none; } }
 @media (max-width: 1100px) { .bridges { grid-template-columns: repeat(2, minmax(0, 1fr)); } .themes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 960px) {
   .theme { grid-template-columns: 1fr; } .theme-src { grid-column: 1; }
@@ -386,7 +390,7 @@ ul.plain, ol.plain { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
 @media (max-width: 560px) { .flow { grid-template-columns: repeat(3, 1fr); } .flow span { overflow-wrap: anywhere; } }
 .hero-band.slim::after { display: none; }
 .public-grid:not(.home) { align-items: start; }
-@media (max-width: 560px) { .home .crest { display: none; } .home .lede { margin: 12px 0 4px; font-size: 1rem; } .home .intro h1 { font-size: 1.7rem; } }
+@media (max-width: 560px) { .home .crest { --d: 116px; margin: 22px auto 40px; } .home .lede { margin: 12px 0 4px; font-size: 1rem; } .home .intro h1 { font-size: 1.7rem; } }
 
 /* ---------- proje vitrini ---------- */
 .vitrin { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; }
